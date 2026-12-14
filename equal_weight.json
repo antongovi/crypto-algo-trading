@@ -1,0 +1,50 @@
+{
+"name": "equal_weight",
+"version": "baseline",
+"settings": {
+"timeframe": "1d",
+"coins": [
+"BTC",
+"ETH",
+"SOL",
+"XRP",
+"ADA",
+"DOGE"
+],
+"params": {},
+"costs": {"profile": "bitvavo_usdc", "taker_fee": 0.0005, "slippage": 0.0005, "min_order_notional_usd": 10.0},
+"initial_cash_usd": 100.0,
+"feed": "kraken USD"
+},
+"started": "2026-12-13T00:00:00+00:00",
+"environment": {
+"trading_enabled": true,
+"deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}
+},
+"interventions": [
+{"after_bar": null, "environment": {"trading_enabled": true, "deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}}}
+],
+"seen_prices": {
+"2026-12-14T00:00:00+00:00:BTC:buy": 46515.2,
+"2026-12-14T00:00:00+00:00:ETH:buy": 1437.61,
+"2026-12-14T00:00:00+00:00:SOL:buy": 56.65,
+"2026-12-14T00:00:00+00:00:XRP:buy": 0.76248,
+"2026-12-14T00:00:00+00:00:ADA:buy": 0.120001,
+"2026-12-14T00:00:00+00:00:DOGE:buy": 0.04676
+},
+"engine": {
+"last_bar": "2026-12-13T00:00:00+00:00",
+"portfolio": {"cash": 100.0, "units": 100.0, "contributed": 100.0, "prices": {"BTC": 47570.5, "ETH": 1469.16, "SOL": 57.43, "XRP": 0.78535, "ADA": 0.123688, "DOGE": 0.0478654}, "positions": []},
+"broker": {"pending": [{"id": "2026-12-14T00:00:00+00:00:BTC:buy", "coin": "BTC", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:ETH:buy", "coin": "ETH", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:SOL:buy", "coin": "SOL", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:XRP:buy", "coin": "XRP", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:ADA:buy", "coin": "ADA", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:DOGE:buy", "coin": "DOGE", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}]},
+"risk": null,
+"refused": {}
+},
+"history": {
+"curve": [
+["2026-12-14T00:00:00+00:00", 100.0, 1.0, 100.0, 100.0]
+],
+"fills": [],
+"trades": [],
+"events": []
+}
+}

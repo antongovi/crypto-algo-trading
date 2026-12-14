@@ -1,0 +1,47 @@
+{
+"name": "ensemble_1d",
+"version": "v1",
+"settings": {
+"timeframe": "1d",
+"coins": [
+"BTC",
+"ETH",
+"SOL",
+"XRP",
+"ADA",
+"DOGE"
+],
+"params": {"speed": 1.0, "volatility_days": 90, "target_volatility": 0.4, "max_coins": 3, "rebalance_band": 0.1},
+"costs": {"profile": "bitvavo_usdc", "taker_fee": 0.0005, "slippage": 0.0005, "min_order_notional_usd": 10.0},
+"initial_cash_usd": 100.0,
+"feed": "kraken USD",
+"max_positions": 3,
+"max_exposure": 1.0,
+"max_drawdown_halt": 0.3,
+"hard_limits": {"max_order_pct_equity": 0.5, "max_order_notional_usd": 100.0, "max_daily_loss_strategy": 0.15, "max_daily_loss_global": 0.1, "max_orders_per_hour": 20}
+},
+"started": "2026-12-13T00:00:00+00:00",
+"environment": {
+"trading_enabled": true,
+"deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}
+},
+"interventions": [
+{"after_bar": null, "environment": {"trading_enabled": true, "deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}}}
+],
+"seen_prices": {},
+"engine": {
+"last_bar": "2026-12-13T00:00:00+00:00",
+"portfolio": {"cash": 100.0, "units": 100.0, "contributed": 100.0, "prices": {"BTC": 47570.5, "ETH": 1469.16, "SOL": 57.43, "XRP": 0.78535, "ADA": 0.123688, "DOGE": 0.0478654}, "positions": []},
+"broker": {"pending": []},
+"risk": {"halted": null, "peak_nav": 1.0, "last_nav": 1.0, "day": "2026-12-13", "day_start_nav": 1.0, "day_paused": false, "order_times": []},
+"refused": {}
+},
+"history": {
+"curve": [
+["2026-12-14T00:00:00+00:00", 100.0, 1.0, 100.0, 100.0]
+],
+"fills": [],
+"trades": [],
+"events": []
+}
+}

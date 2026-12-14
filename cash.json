@@ -1,0 +1,38 @@
+{
+"name": "cash",
+"version": "baseline",
+"settings": {
+"timeframe": "1d",
+"coins": [
+"BTC"
+],
+"params": {},
+"costs": {"profile": "bitvavo_usdc", "taker_fee": 0.0005, "slippage": 0.0005, "min_order_notional_usd": 10.0},
+"initial_cash_usd": 100.0,
+"feed": "kraken USD"
+},
+"started": "2026-12-13T00:00:00+00:00",
+"environment": {
+"trading_enabled": true,
+"deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}
+},
+"interventions": [
+{"after_bar": null, "environment": {"trading_enabled": true, "deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}}}
+],
+"seen_prices": {},
+"engine": {
+"last_bar": "2026-12-13T00:00:00+00:00",
+"portfolio": {"cash": 100.0, "units": 100.0, "contributed": 100.0, "prices": {"BTC": 47570.5}, "positions": []},
+"broker": {"pending": []},
+"risk": null,
+"refused": {}
+},
+"history": {
+"curve": [
+["2026-12-14T00:00:00+00:00", 100.0, 1.0, 100.0, 100.0]
+],
+"fills": [],
+"trades": [],
+"events": []
+}
+}
