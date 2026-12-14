@@ -28,7 +28,7 @@ from bot.strategies.registry import BASELINES
 LATE = pd.Timedelta(hours=6)  # silence worth mentioning once the bot is back
 REPEAT_ALERT = pd.Timedelta(hours=6)
 KEEP_FAILURES = pd.Timedelta(days=90)
-SUMMARY_HOUR = 8  # local time; every day, plus the weekly one on Mondays
+SUMMARY_HOUR = 8  # local time; every day; on Mondays it covers the week
 
 NEW_RUNNER = {
     "last_run": None, "last_success": None, "failures": [], "gates": {}, "daily": None, "weekly": None,
@@ -192,20 +192,19 @@ class Runner:
         strategies = [accounts[n] for n in self.config.account.strategies if n in accounts]
         baselines = [accounts[n] for n in BASELINES if n in accounts and n != "cash"]
 
-        def write_daily() -> None:
-            day_ago = now - pd.Timedelta(days=1)
-            failures = sum(pd.Timestamp(f["time"]) > day_ago for f in self.state["failures"])
-            self._say(messages.daily(strategies, baselines, failures, local))
-            self.state["daily"] = today
+        def write(weekly: bool) -> None:
+            since = now - pd.Timedelta(days=7 if weekly else 1)
+            failures = sum(pd.Timestamp(f["time"]) > since for f in self.state["failures"])
+            gates = self.state["gates"]
+            text = messages.summary(strategies, baselines, gates, failures, local, weekly)
+            self._say(text, rich=True)
 
-        def write_weekly() -> None:
-            self._say(messages.weekly(strategies, baselines, self.state["gates"], now))
-            self.state["weekly"] = week
-
-        if self.state["daily"] != today:
-            self._guard("daily summary", write_daily)
+        # On Mondays the weekly summary takes the place of the daily one.
         if self.state["weekly"] != week:
-            self._guard("weekly summary", write_weekly)
+            self._guard("weekly summary", lambda: write(weekly=True))
+        elif self.state["daily"] != today:
+            self._guard("daily summary", lambda: write(weekly=False))
+        self.state["daily"], self.state["weekly"] = today, week
 
     def _finish(self, now: pd.Timestamp) -> None:
         """Record how the run went, then send messages. Unsent ones are kept for next time."""
@@ -239,7 +238,9 @@ class Runner:
             self.state["outbox"] = []
         while self.state["outbox"]:
             try:
-                self.telegram.send(self.state["outbox"][0])
+                message = self.state["outbox"][0]
+                link = self.config.account.dashboard_url if message["rich"] else None
+                self.telegram.send(message["text"], message["rich"], link)
             except TelegramError as exc:
                 self.errors.append(str(exc))
                 break
@@ -248,8 +249,8 @@ class Runner:
 
     # --- Helpers
 
-    def _say(self, text: str) -> None:
-        self.state["outbox"].append(text)
+    def _say(self, text: str, rich: bool = False) -> None:
+        self.state["outbox"].append({"text": text, "rich": rich})
 
     def _guard(self, what: str, action: Callable[[], None]) -> Exception | None:
         """Run one step; a failure is recorded instead of stopping the whole run."""

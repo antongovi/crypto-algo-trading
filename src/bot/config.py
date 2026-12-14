@@ -65,6 +65,7 @@ class Account:
     initial_cash_usd: float
     deposits: Deposits
     display_timezone: str
+    dashboard_url: str
 
 
 @dataclass(frozen=True)
@@ -224,7 +225,7 @@ def _costs(raw: dict, override: str | None) -> Costs:
 
 def _account(raw: dict, strategies: set[str]) -> Account:
     where = "paper.yaml"
-    _keys(raw, {"strategies", "initial_cash_usd", "deposits", "display_timezone"}, where)
+    _keys(raw, {"strategies", "initial_cash_usd", "deposits", "display_timezone", "dashboard_url"}, where)
     if unknown := set(raw["strategies"]) - strategies:
         raise ConfigError(f"{where}: no config for strategies {sorted(unknown)}")
     deposits = raw["deposits"]
@@ -238,6 +239,7 @@ def _account(raw: dict, strategies: set[str]) -> Account:
             day_of_month=_integer(deposits, "day_of_month", where, 1, 28),
         ),
         display_timezone=raw["display_timezone"],
+        dashboard_url=raw["dashboard_url"],
     )
 
 

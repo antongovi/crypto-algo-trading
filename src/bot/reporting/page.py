@@ -56,6 +56,13 @@ LABELS = {
     "equal_weight": "Hold all coins equally",
     "cash": "Cash",
 }
+# For phone messages and narrow spaces, at most nine characters.
+SHORT = {
+    "trend_4h": "Trend 4h", "meanrev_1h": "Mean rev.", "rotation_1d": "Rotation",
+    "ensemble_1d": "Ensemble", "tsmom_1d": "Momentum", "slowtrend_1d": "Slow",
+    "pullback_1d": "Pullback", "btc_hold": "Hold BTC", "eth_hold": "Hold ETH",
+    "equal_weight": "Hold all", "cash": "Cash",
+}
 # Plain-language explanations, shown wherever the metric appears.
 GLOSSARY = {
     "Total return": "How much the account grew or shrank over the whole period.",
@@ -90,6 +97,19 @@ def money(value: float | None) -> str:
         return "–"
     digits = 2 if abs(value) < 1000 else 0
     return f"{'−' if value < 0 else ''}${abs(value):,.{digits}f}"
+
+
+def price(value: float) -> str:
+    """Prices from fractions of a cent (DOGE) to tens of thousands (BTC)."""
+    return f"${value:,.2f}" if value >= 10 else f"${value:.4f}"
+
+
+def signed(value: float | None) -> str:
+    """Money won or lost."""
+    if value is None:
+        return "–"
+    value = round(value, 2)
+    return f"+{money(value)}" if value > 0 else money(value or 0.0)
 
 
 def number(value: float | None, digits: int = 2) -> str:

@@ -64,7 +64,7 @@ class FakeTelegram:
     def __init__(self):
         self.sent, self.broken = [], False
 
-    def send(self, text):
+    def send(self, text, rich=False, link=None):
         if self.broken:
             raise TelegramError("could not reach Telegram")
         self.sent.append(text)
@@ -208,33 +208,28 @@ def test_unsent_messages_are_kept_for_the_next_run(bot):
     assert len(bot.said("Paper trading has started")) == 1
 
 
-def test_weekly_summary_is_sent_once_on_monday_morning(bot):
-    for at in hours(24 * 8):
-        bot.run(at)
-        if at < START + 7 * DAY + 6 * HOUR:
-            assert not bot.said("Weekly summary")
-    (summary,) = bot.said("Weekly summary")
-    assert "Monthly momentum" in summary and "Hold BTC" in summary
-
-
-def test_daily_summary_is_sent_once_every_morning(bot):
-    sent_at = []
-    for at in hours(24 * 4):
+def test_summaries_come_once_every_morning_and_cover_the_week_on_monday(bot):
+    sent = []
+    for at in hours(24 * 9):
         bot.telegram.sent.clear()
         bot.run(at)
-        sent_at += [at.tz_convert("Europe/Madrid")] * len(bot.said("Good morning"))
-    assert [(t.day, t.hour) for t in sent_at] == [(2, 8), (3, 8), (4, 8)]
+        local = at.tz_convert("Europe/Madrid")
+        sent += [(local.day, local.hour, "day") for _ in bot.said("Good morning")]
+        sent += [(local.day, local.hour, "week") for _ in bot.said("Your week")]
+    days = [(day, 8, "day") for day in range(2, 10)]
+    days[6] = (8, 8, "week")
+    assert sent == days
 
 
-def test_daily_summary_comes_late_rather_than_never(bot):
+def test_summary_comes_late_rather_than_never(bot):
     bot.run()
     bot.run(START + DAY + 13 * HOUR)
-    (summary,) = bot.said("Good morning")
-    assert "Monthly momentum" in summary and "Holds" in summary and "Hold BTC" in summary
+    (text,) = bot.said("Good morning")
+    assert "Momentum" in text and "Hold BTC" in text
 
 
-def test_daily_summary_numbers(passing):
-    from bot.runtime.messages import daily
+def test_summary_numbers(passing):
+    from bot.runtime.messages import summary
 
     _, ours, btc = passing
     ours.history["curve"] = [
@@ -243,14 +238,18 @@ def test_daily_summary_numbers(passing):
         # A $100 deposit and a $4 loss.
         ["2026-03-03T00:00:00+00:00", 206.0, 1.08, 0.0, 200.0],
     ]
+    btc.history["curve"] = [["2026-03-03T00:00:00+00:00", 101.0, 1.01, 0.0, 100.0]]
     fill = ours.history["fills"][0]
-    ours.history["fills"] = [
-        fill | {"time": f"2026-03-0{day}T00:00:00+00:00"} for day in (2, 3)
-    ]
-    text = daily([ours], [], 0, pd.Timestamp("2026-03-03 08:07", tz="Europe/Madrid"))
-    assert "🔴 Monthly momentum (daily): $206.00" in text
-    assert "Last day −$4.00 (−1.8%) · since start +$6.00 (+8.0%)" in text
-    assert "Trades: 1 in the last day, 2 in total · fees so far $0.10" in text
+    ours.history["fills"] = [fill | {"time": f"2026-03-0{d}T00:00:00+00:00"} for d in (2, 3)]
+    now = pd.Timestamp("2026-03-03 08:07", tz="Europe/Madrid")
+    text = summary([ours], [btc], {}, 0, now)
+    assert "📉 <b>−$4.00</b> in the last 24h" in text
+    assert "Momentum  $206.00  −$4.00  +$6.00" in text
+    assert "1 of 1 strategies ahead of just holding BTC" in text
+    assert "Trades: 1 in 24h, 2 in total" in text
+    # Narrow enough for a phone without sideways scrolling.
+    table = text.split("<pre>")[1].split("</pre>")[0]
+    assert max(map(len, table.splitlines())) <= 33
 
 
 def test_breaker_trip_is_announced_and_reset_by_hand(bot, edit):
@@ -445,7 +444,9 @@ def failed(gate):
 
 def test_gate_passes_when_everything_holds(passing):
     judge, *_ = passing
-    assert failed(judge()) == [] and judge()["ready"]
+    gate = judge()
+    assert failed(gate) == [] and gate["ready"] is True
+    assert json.loads(json.dumps(gate)) == gate  # it is saved after every run
 
 
 @pytest.mark.parametrize(
@@ -527,10 +528,25 @@ def test_long_messages_are_split(monkeypatch):
     sent = []
 
     class Response:
-        ok = True
+        ok, status_code = True, 200
 
     monkeypatch.setattr(
         requests, "post", lambda url, json, timeout: sent.append(json["text"]) or Response()
     )
     Telegram("t", "1").send("x" * 9000)
     assert "".join(sent) == "x" * 9000 and max(map(len, sent)) <= 4096
+
+
+def test_unreadable_formatting_is_sent_as_plain_text(monkeypatch):
+    sent = []
+
+    class Response:
+        def __init__(self, json):
+            self.ok = "parse_mode" not in json
+            self.status_code = 200 if self.ok else 400
+
+    monkeypatch.setattr(
+        requests, "post", lambda url, json, timeout: sent.append(json) or Response(json)
+    )
+    Telegram("t", "1").send("<b>hi", rich=True, link="https://example.com")
+    assert len(sent) == 2 and "parse_mode" not in sent[1] and "reply_markup" in sent[1]

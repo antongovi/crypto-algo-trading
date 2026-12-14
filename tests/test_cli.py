@@ -1,7 +1,5 @@
 import json
 
-import pytest
-
 from bot.cli import main
 
 
@@ -16,11 +14,9 @@ def test_check_config(root, capsys):
     assert out["strategies"]["trend_4h"] == "paper"
 
 
-@pytest.mark.parametrize("command", ["dashboard"])
-def test_unbuilt_commands_fail_loudly(root, capsys, command):
-    code, out = run(capsys, command)
-    assert code == 1 and not out["ok"]
-    assert "not implemented" in out["error"]
+def test_dashboard_needs_a_paper_run_first(root, capsys):
+    code, out = run(capsys, "dashboard")
+    assert code == 1 and "paper-run" in out["error"]
 
 
 def test_unknown_strategy(root, capsys):

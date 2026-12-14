@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write # lets the Pages step prove who it is
 
 concurrency: # never two runs at once
   group: paper
@@ -20,6 +22,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -59,6 +64,22 @@ jobs:
         if: always() && steps.state.outcome == 'success'
         run: .github/scripts/state.sh save
 
+      # Also after a failed run, so that the dashboard shows the problem.
+      - name: Build the dashboard
+        id: dashboard
+        if: always() && steps.bot.outputs.code != ''
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/state:/app/state" -v "$PWD/reports:/app/reports:ro" -v "$PWD/site:/app/site" \
+            bot dashboard
+      - uses: actions/upload-pages-artifact@v5
+        if: always() && steps.dashboard.outcome == 'success'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: pages
+        if: always() && steps.dashboard.outcome == 'success'
+
       # Exit code 3 means the bot ran and reported the problem itself.
       - name: Alert when the bot couldn't
         if: failure() && steps.bot.outputs.code != '3'
@@ -66,4 +87,4 @@ jobs:
           [ -n "$TELEGRAM_BOT_TOKEN" ] || exit 0
           curl -sS -o /dev/null --retry 3 "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
             --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-            --data-urlencode "text=🚨 The hourly run failed before the bot could report why: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            --data-urlencode "text=🚨 The hourly run failed in a way the bot couldn't report itself: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

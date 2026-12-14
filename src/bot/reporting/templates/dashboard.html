@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, tile, figure %}
+{% block title %}Paper trading{% endblock %}
+{% block body %}
+<nav><div>
+<a href="#overview">Overview</a><a href="#strategies">Strategies</a><a href="#trades">Trades</a>
+<a href="#risk">Risk</a><a href="#validation">Validation</a><a href="#gate">Go-live gate</a>
+</div></nav>
+<main>
+
+<section id="overview">
+<p class="bar small">{{ status(health.kind, health.text) }}
+<span class="muted">Updated {{ updated }} <span data-updated="{{ now }}"></span> · {{ health.detail }}</span></p>
+<h1>{{ headline }}</h1>
+<p class="muted">No real money is involved. Each strategy started with its own pretend $100.</p>
+
+<div class="strategies">
+{% for card in cards %}
+<article class="card strategy" style="--mark: var(--{{ card.name }})">
+<header><h3>{{ card.label }}</h3>{{ status(card.status[0], card.status[1]) }}</header>
+<div class="big">{{ card.value }} <span class="{{ card.profit_kind }}">{{ card.profit }}</span></div>
+<dl>
+<div><dt>{{ term("Total return") }}</dt><dd>{{ card.return }}</dd></div>
+<div><dt>Compared with BTC</dt><dd class="{{ card.against_kind }}">{{ card.against }}</dd></div>
+<div><dt>{{ term("Max drawdown") }}</dt><dd>{{ card.drop }}</dd></div>
+<div><dt>Orders in 7 days</dt><dd>{{ card.trades }}</dd></div>
+</dl>
+<div class="holdings" aria-hidden="true">{% for part in card.holdings %}<i class="{{ 'cash' if part.name == 'Cash' }}" style="flex-grow: {{ '%.4f'|format(part.share) }}; opacity: {{ 1 if part.name == 'Cash' else [1 - 0.22 * loop.index0, 0.3]|max }}"></i>{% endfor %}</div>
+<p class="small muted">Holds {% for part in card.holdings %}{{ part.name }} {{ part.value }}{{ ", " if not loop.last }}{% endfor %}</p>
+<a class="small" href="#gate">Go-live checks: {{ card.gate.passed }} of {{ card.gate.checks|length }} passed</a>
+</article>
+{% endfor %}
+</div>
+
+{% if regime %}<p class="card"><strong>{{ regime.text }}.</strong> <span class="muted">{{ regime.detail }}</span></p>{% endif %}
+{{ figure("What $100 would be worth now", growth, "Every line starts at $100 on the day paper trading began. Coloured lines are the strategies; grey lines simply hold coins. A strategy is only useful if it beats the grey lines, or falls much less than they do. The log scale makes equal percentage changes look equal, which helps once values have moved a lot.") }}
+<div class="card"><h3>Money</h3>{{ money_table }}
+<details><summary>How to read this</summary><p>“Won or lost” is in dollars and depends on how much was paid in and when. “Total return” ignores the timing of deposits, so it is the fair way to compare.</p></details></div>
+</section>
+
+<section id="strategies"><h2>Strategies</h2>
+{{ figure("Drop from the last peak", drawdown, "0% means the account is at its highest value so far. Lower means deeper under water.") }}
+<div class="card"><h3>Side by side</h3>{{ metrics_table }}
+{% if young %}<p class="small muted">Yearly growth, Sharpe, Sortino and Calmar appear after {{ settled_days }} days. Before that they would be noise.</p>{% endif %}</div>
+{% for item in details %}
+<h2 class="named" style="--mark: var(--{{ item.name }})">{{ item.label }}</h2>
+{% if item.fan %}
+{% call figure("Is it behaving as the backtest led us to expect?", item.fan, "The solid line is paper trading. Nine in ten simulated outcomes stay inside the light area, and half stay inside the dark one. Falling below the light area is an early warning that the strategy has stopped working.") %}
+{% endcall %}
+{% if item.band %}<p class="after-card">{{ status(item.band.kind, item.band.text) }} <span class="muted">{{ item.band.detail }}</span></p>{% endif %}
+{% endif %}
+<div class="columns">
+<div class="card wide"><h3>Return by month</h3>{{ item.months }}</div>
+<div class="card"><h3>Worst drops</h3>{{ item.worst or "No drop so far." }}</div>
+<div class="card"><h3>Return by type of market</h3>{{ item.regimes or "No data yet." }}</div>
+</div>
+{% endfor %}
+</section>
+
+<section id="trades"><h2>Trades</h2>
+{% if trades.waiting %}<p class="card">Next: {{ trades.waiting|join("; ") }}.</p>{% endif %}
+<div class="card"><h3>All orders</h3>
+{% if trades.table %}{{ trades.table }}{% if trades.count > 200 %}<p class="small muted">The latest 200 of {{ trades.count }}.</p>{% endif %}
+{% else %}<p style="margin:0">No orders yet. Both buying and staying in cash are decisions: the strategies wait until prices are rising.</p>{% endif %}</div>
+{% if coins %}
+<div class="card"><h3>Prices and trades</h3>
+<div class="picker" role="group" aria-label="Coin">{% for coin in coins %}<button type="button" data-coin="{{ coin.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ coin.name }}{% if coin.fills %} <small>{{ coin.fills }}</small>{% endif %}</button>{% endfor %}</div>
+{% for coin in coins %}<div data-panel="{{ coin.name }}"{% if not loop.first %} hidden{% endif %}>{{ coin.chart }}</div>{% endfor %}
+<details><summary>How to read this</summary><p>The grey line is the daily price. Triangles pointing up are buys, and triangles pointing down are sales, in the colour of the strategy. The dashed line marks the start of paper trading. The small number next to a coin counts its orders.</p></details></div>
+{% endif %}
+</section>
+
+<section id="risk"><h2>Risk</h2>
+<p class="card">{{ status("good" if risk.trading_enabled else "bad", "Buying allowed" if risk.trading_enabled else "Kill switch on: no buying") }}
+<span class="muted">The kill switch stops all buying. Selling always stays possible.</span></p>
+<div class="card"><h3>Safety stop per strategy</h3>
+{% for row in risk.rows %}
+<div class="meter"><div><strong>{{ row.label }}</strong> {{ status(row.kind, row.text) }}</div>
+<div class="track" role="img" aria-label="{{ row.drop }} of {{ risk.limit }}"><i class="{{ row.kind }}" style="width: {{ '%.1f'|format(100 * row.used) }}%"></i></div>
+<div class="small muted">Now {{ row.drop }} from its peak; buying stops at −{{ risk.limit }}. Invested: {{ row.invested }}.</div></div>
+{% endfor %}</div>
+<div class="card"><h3>Problems in the last 90 days</h3>
+{% if failures %}<ul class="checks">{% for when, what in failures %}<li>{{ when }}<div class="small">{{ what }}</div></li>{% endfor %}</ul>
+{% else %}<p style="margin:0">None.</p>{% endif %}</div>
+</section>
+
+<section id="validation"><h2>Validation</h2>
+<p>How each strategy did on past prices, before paper trading. “Building” is the period used to design it. The unseen periods matter most, because they played no part in that.</p>
+{% for gate in gates %}
+<div class="card"><h3 class="named" style="--mark: var(--{{ gate.name }})">{{ gate.label }}</h3>
+<p>{{ status("good" if gate.verdict == "PAPER-TRADE" else "bad" if gate.verdict == "REJECT" else "warn", gate.verdict|capitalize) }}</p>
+{{ gate.facts or "" }}
+{% if gate.report %}<p style="margin:0.75rem 0 0"><a href="{{ gate.report }}">Full validation report</a></p>{% endif %}</div>
+{% endfor %}
+<p class="small muted">The coins were chosen knowing that they survived until today, which flatters every past return here, including BTC's.</p>
+</section>
+
+<section id="gate"><h2>Go-live gate</h2>
+<p>Every check must pass before a strategy is suggested for real money. Even then, nothing changes unless you switch it yourself. Three months of paper trading can show that the system works, but it can't prove that a strategy makes money.</p>
+<div class="columns">
+{% for gate in gates %}
+<div class="card"><h3 class="named" style="--mark: var(--{{ gate.name }})">{{ gate.label }}</h3>
+<p>{{ status("good" if gate.ready else "none", "Ready for live" if gate.ready else "Not ready") }} <span class="muted">{{ gate.passed }} of {{ gate.checks|length }}</span></p>
+<ul class="checks">{% for check in gate.checks %}<li>{{ status("good" if check.passed else "none", check.name) }}<div class="small">{{ check.detail }}</div></li>{% endfor %}</ul></div>
+{% endfor %}
+</div></section>
+</main>
+<script>
+(() => {
+  // The page can't know that the bot has died, but it can notice its own age.
+  const node = document.querySelector("[data-updated]");
+  const age = () => {
+    const minutes = Math.round((Date.now() - new Date(node.dataset.updated)) / 60000);
+    const text = minutes < 90 ? `${Math.max(minutes, 0)} min ago` : `${Math.round(minutes / 60)} hours ago`;
+    node.textContent = `(${text})`;
+    if (minutes > 240) {
+      const badge = document.querySelector(".bar .status");
+      badge.className = "status bad";
+      badge.dataset.icon = "✕";
+      badge.textContent = "No update for a while";
+    }
+  };
+  age();
+  setInterval(age, 60000);
+  document.addEventListener("visibilitychange", age);
+
+  const buttons = [...document.querySelectorAll("[data-coin]")];
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      for (const other of buttons) {
+        const chosen = other === button;
+        other.setAttribute("aria-pressed", chosen);
+        document.querySelector(`[data-panel="${other.dataset.coin}"]`).hidden = !chosen;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

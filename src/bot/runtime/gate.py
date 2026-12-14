@@ -67,7 +67,9 @@ def evaluate(
             f"{missed} missed" if days >= 1 else "no data yet",
         ),
     ]
-    return {"ready": all(c.passed for c in checks), "checks": [asdict(c) for c in checks]}
+    # Plain booleans: numpy's can't be saved as JSON.
+    results = [asdict(check) | {"passed": bool(check.passed)} for check in checks]
+    return {"ready": all(r["passed"] for r in results), "checks": results}
 
 
 def _performance(

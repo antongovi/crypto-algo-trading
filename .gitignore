@@ -10,6 +10,10 @@
 /state/*
 !/state/.gitkeep
 
+# Generated and published by every run
+/site/*
+!/site/.gitkeep
+
 # Python
 .venv/
 __pycache__/

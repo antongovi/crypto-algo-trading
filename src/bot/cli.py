@@ -18,6 +18,7 @@ import yaml
 from bot.config import Config, ConfigError, load_config, project_root
 from bot.data import DataError, exchange
 from bot.engine.backtest import load_market, run_backtest
+from bot.reporting.dashboard import build_dashboard
 from bot.reporting.experiments import log_experiment
 from bot.reporting.validation_report import build_report
 from bot.runtime.runner import Runner
@@ -134,11 +135,8 @@ def paper_run(config: Config, args: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
-def _planned(phase: int) -> Callable[[Config, argparse.Namespace], dict[str, Any]]:
-    def command(config: Config, args: argparse.Namespace) -> dict[str, Any]:
-        raise CommandError(f"not implemented yet (phase {phase})")
-
-    return command
+def dashboard(config: Config, args: argparse.Namespace) -> dict[str, Any]:
+    return build_dashboard(config, project_root(), pd.Timestamp.now(tz="UTC"))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -186,7 +184,7 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument(
         "--reset-breaker", metavar="STRATEGY", help="let a strategy buy again after its drawdown stop"
     )
-    add("dashboard", _planned(7), "regenerate the dashboard")
+    add("dashboard", dashboard, "regenerate the dashboard")
     return parser
 
 

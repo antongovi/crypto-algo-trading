@@ -55,7 +55,8 @@ repo either way. Before real money, it moves to private hosting.
 
 ## 3. Add the Telegram secrets
 
-Each command asks for the value, so it never appears on screen or in your history:
+With both values in `.env` (see the end of this page), `gh secret set -f .env` sets them in one go.
+Otherwise each command asks for the value, so it never appears on screen or in your history:
 
 ```sh
 gh secret set TELEGRAM_BOT_TOKEN
@@ -78,10 +79,11 @@ open the run under the repo's **Actions** tab. From here it runs every hour.
 If the last step of the run fails with a permission error, set **Settings → Actions → General →
 Workflow permissions** to **Read and write permissions**.
 
-## 5. Turn on the website (used from Phase 7)
+## 5. Turn on the website
 
-**Settings → Pages → Build and deployment → Source: GitHub Actions.** Nothing is published until the
-dashboard is built.
+**Settings → Pages → Build and deployment → Source: GitHub Actions.** Every run then publishes the
+dashboard at `https://<your-username>.github.io/crypto-algo-trading/`. Put that address in
+`dashboard_url` in `config/paper.yaml`; the morning message links to it.
 
 ## What to expect
 

@@ -25,6 +25,8 @@ GitHub Actions runs `python -m bot paper-run` every hour
 ([paper.yml](.github/workflows/paper.yml)) and keeps the trading record on the `state` branch.
 [docs/SETUP.md](docs/SETUP.md) explains how to switch it on.
 
+Every run also publishes the [dashboard](https://antongovi.github.io/crypto-algo-trading/).
+
 A run can be late, repeated or missed: each closed bar is processed exactly once, and missed ones
 are caught up. Exit code 3 means there was a problem that Telegram already knows about.
 

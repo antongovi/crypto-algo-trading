@@ -8,3 +8,4 @@ deposits:
   amount_usd: 100.0
   day_of_month: 1
 display_timezone: Europe/Madrid
+dashboard_url: https://antongovi.github.io/crypto-algo-trading/

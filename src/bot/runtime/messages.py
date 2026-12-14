@@ -7,13 +7,8 @@ from typing import Any
 import pandas as pd
 
 from bot.reporting.metrics import drawdown
-from bot.reporting.page import LABELS, money, percent
+from bot.reporting.page import LABELS, SHORT, money, percent, price, signed
 from bot.runtime.account import PaperAccount
-
-
-def price(value: float) -> str:
-    """Prices from fractions of a cent (DOGE) to tens of thousands (BTC)."""
-    return f"${value:,.2f}" if value >= 10 else f"${value:.4f}"
 
 
 def trades(name: str, fills: list[dict[str, Any]], closed: list[dict[str, Any]], zone: str) -> list[str]:
@@ -58,45 +53,62 @@ def gate_change(name: str, gate: dict[str, Any], days: int) -> str:
     return f"↩️ {LABELS[name]} is no longer ready for live:\n" + "\n".join(failed)
 
 
-def daily(
-    strategies: list[PaperAccount], baselines: list[PaperAccount], failures: int, now: pd.Timestamp
+def summary(
+    strategies: list[PaperAccount], baselines: list[PaperAccount], gates: dict[str, Any],
+    failures: int, now: pd.Timestamp, weekly: bool = False,
 ) -> str:
-    """Every morning: money won or lost, trades made and coins held, per strategy."""
-    day_ago = now - pd.Timedelta(days=1)
-    started = [account for account in strategies if account.history["curve"]]
-    results = {a.name: _profit(a.curve, day_ago) for a in started}
-    day, total = (sum(result[i] for result in results.values()) for i in (0, 1))
+    """The morning message, or the longer one on Mondays, in Telegram's HTML."""
+    since = now - pd.Timedelta(days=7 if weekly else 1)
+    period = "7 days" if weekly else "24h"
+    strategies, baselines = (
+        [a for a in accounts if a.history["curve"]] for accounts in (strategies, baselines)
+    )
+    profits = {a.name: _profit(a.curve, since) for a in [*strategies, *baselines]}
+    recent, total = (sum(profits[a.name][i] for a in strategies) for i in (0, 1))
+    value = sum(account.curve["equity"].iloc[-1] for account in strategies)
+    title = "📅 <b>Your week" if weekly else "☀️ <b>Good morning"
     lines = [
-        f"☀️ Good morning · {now:%a %d %b} (paper trading)",
-        f"All strategies: {_signed(day)} in the last day, {_signed(total)} since the start",
+        f"{title} · {now:%a %-d %b}</b>",
+        "",
+        f"{_direction(recent)} <b>{signed(recent)}</b> in the last {period}",
+        f"💰 <b>{money(value)}</b> in total, {signed(total)} since the start",
     ]
-    for account in started:
-        curve, portfolio, fills = account.curve, account.engine.portfolio, account.history["fills"]
-        today, overall = results[account.name]
-        mark = "⛔" if account.engine.risk.halted else _mark(today)
-        recent = sum(pd.Timestamp(fill["time"]) > day_ago for fill in fills)
-        holdings = ", ".join(
-            f"{coin} {money(portfolio.position_value(coin))}" for coin in portfolio.positions
-        )
+    if "btc_hold" in profits:
+        ahead = sum(profits[a.name][1] > profits["btc_hold"][1] for a in strategies)
+        lines.append(f"🏁 {ahead} of {len(strategies)} strategies ahead of just holding BTC")
+
+    def row(account: PaperAccount) -> str:
+        last, overall = profits[account.name]
+        worth = money(account.curve["equity"].iloc[-1])
+        return f"{SHORT[account.name]:<9}{worth:>8}{signed(last):>8}{signed(overall):>8}"
+
+    table = [
+        f"{'':<9}{'Value':>8}{period:>8}{'Total':>8}",
+        *map(row, strategies), "─" * 33, *map(row, baselines),
+    ]
+    lines += ["", "<pre>" + "\n".join(table) + "</pre>"]
+
+    for account in strategies:
+        portfolio, fills = account.engine.portfolio, account.history["fills"]
+        trades_made = sum(pd.Timestamp(fill["time"]) > since for fill in fills)
+        holdings = [f"{c} {money(portfolio.position_value(c))}" for c in portfolio.positions]
+        holdings.append(f"cash {money(portfolio.cash)}")
         lines += [
             "",
-            f"{mark} {LABELS[account.name]}: {money(curve['equity'].iloc[-1])}",
-            f"Last day {_signed(today)} ({_change(curve, day_ago)}) · since start "
-            f"{_signed(overall)} ({percent(curve['nav'].iloc[-1] - 1, 1, True)})",
-            f"Trades: {recent} in the last day, {len(fills)} in total · "
-            f"fees so far {money(sum(fill['fee'] for fill in fills))}",
-            f"Holds {holdings or 'only cash'}",
+            f"<b>{SHORT[account.name]}</b>"
+            + (" ⛔ stopped buying (safety limit)" if account.engine.risk.halted else ""),
+            f"🔁 Trades: {trades_made} in {period}, {len(fills)} in total",
+            f"👜 {', '.join(holdings)}",
         ]
-    lines += ["", "For comparison"]
-    for account in baselines:
-        curve = account.curve
-        if not curve.empty:
-            today, overall = _profit(curve, day_ago)
-            lines.append(
-                f"{LABELS[account.name]}: last day {_signed(today)} · since start {_signed(overall)}"
-            )
+        if weekly:
+            checks = gates[account.name]["checks"]
+            lines += [
+                f"📉 Worst drop so far {percent(drawdown(account.curve['nav']).min(), 1)}",
+                f"🚦 Go-live checks: {sum(c['passed'] for c in checks)} of {len(checks)}",
+            ]
     if failures:
-        lines += ["", f"⚠️ Failed runs in the last day: {failures}"]
+        lines += ["", f"⚠️ Failed runs in the last {period}: {failures}"]
+    lines += ["", "<i>Paper trading: no real money</i>"]
     return "\n".join(lines)
 
 
@@ -108,49 +120,6 @@ def _profit(curve: pd.DataFrame, since: pd.Timestamp) -> tuple[float, float]:
     return total - (float(before.iloc[-1]) if len(before) else 0.0), total
 
 
-def _signed(value: float) -> str:
+def _direction(value: float) -> str:
     value = round(value, 2)
-    return f"+{money(value)}" if value > 0 else money(abs(value) if value == 0 else value)
-
-
-def _mark(value: float) -> str:
-    value = round(value, 2)
-    return "🟢" if value > 0 else "🔴" if value < 0 else "⚪"
-
-
-def weekly(
-    strategies: list[PaperAccount], baselines: list[PaperAccount], gates: dict[str, Any],
-    now: pd.Timestamp,
-) -> str:
-    """Last seven days and since the start, strategies first."""
-    week_ago = now - pd.Timedelta(days=7)
-    lines = ["📊 Weekly summary (paper trading)"]
-    for account in strategies:
-        curve = account.curve
-        if curve.empty:
-            continue
-        recent = [t for t in account.history["trades"] if pd.Timestamp(t["exit_time"]) > week_ago]
-        passed = sum(c["passed"] for c in gates[account.name]["checks"])
-        halted = account.engine.risk.halted
-        lines += [
-            "",
-            LABELS[account.name] + (" ⛔ halted" if halted else ""),
-            f"Week {_change(curve, week_ago)} · since start {percent(curve['nav'].iloc[-1] - 1, 1, True)}"
-            f" · worst drop {percent(drawdown(curve['nav']).min(), 1)}",
-            f"{len(recent)} trades finished · go-live gate {passed}/{len(gates[account.name]['checks'])}",
-        ]
-    lines += ["", "For comparison"]
-    for account in baselines:
-        curve = account.curve
-        if not curve.empty:
-            lines.append(
-                f"{LABELS[account.name]}: week {_change(curve, week_ago)} · since start "
-                f"{percent(curve['nav'].iloc[-1] - 1, 1, True)}"
-            )
-    return "\n".join(lines)
-
-
-def _change(curve: pd.DataFrame, since: pd.Timestamp) -> str:
-    before = curve["nav"][curve.index <= since]
-    start = before.iloc[-1] if len(before) else 1.0
-    return percent(curve["nav"].iloc[-1] / start - 1, 1, True)
+    return "📈" if value > 0 else "📉" if value < 0 else "➖"
