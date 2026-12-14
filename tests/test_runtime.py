@@ -8,9 +8,10 @@ import pytest
 import requests
 
 from bot.config import load_config
-from bot.data import BAR_LENGTH, DataError, Unavailable
+from bot.data import BAR_LENGTH, DataError, Unavailable, stocks
 from bot.runtime import runner as runner_module
 from bot.runtime.account import PaperAccount, real_cost, same
+from bot.runtime.benchmark import stock_index
 from bot.runtime.feed import BarStore
 from bot.runtime.gate import evaluate
 from bot.runtime.runner import Runner
@@ -226,6 +227,8 @@ def test_summary_comes_late_rather_than_never(bot):
     bot.run(START + DAY + 13 * HOUR)
     (text,) = bot.said("Good morning")
     assert "Momentum" in text and "Hold BTC" in text
+    # Telegram reads this as HTML, where a bare & is an error.
+    assert "S&amp;P 500" in text and "S&P" not in text
 
 
 def test_summary_numbers(passing):
@@ -244,12 +247,13 @@ def test_summary_numbers(passing):
     now = pd.Timestamp("2026-03-03 08:07", tz="Europe/Madrid")
     text = summary([ours], [btc], {}, 0, now)
     assert "📉 <b>−$4.00</b> in the last 24h" in text
-    assert "Momentum  $206.00  −$4.00  +$6.00" in text
-    assert "1 of 1 strategies ahead of just holding BTC" in text
+    assert "Momentum $206.00 🔴 −4.00 🟢 +6.00" in text
+    assert "Hold BTC $101.00 🟢 +1.00 🟢 +1.00" in text
+    assert "1 of 1 strategies ahead of BTC" in text
     assert "Trades: 1 in 24h, 2 in total" in text
     # Narrow enough for a phone without sideways scrolling.
     table = text.split("<pre>")[1].split("</pre>")[0]
-    assert max(map(len, table.splitlines())) <= 33
+    assert max(map(len, table.splitlines())) <= 34
 
 
 def test_breaker_trip_is_announced_and_reset_by_hand(bot, edit):
@@ -289,6 +293,54 @@ def test_only_paper_mode_runs(bot, edit):
     result = bot.run()
     assert "not available" in result["errors"][0]
     assert "tsmom_1d" not in result["bars_processed"]
+
+
+# --- S&P 500 comparison
+
+
+def test_stock_prices_only_grow_and_skip_unfinished_sessions(tmp_path):
+    path = tmp_path / "SPY.csv"
+    stocks.update(path, pd.Timestamp("2025-12-03 15:00", tz="UTC"))  # Wednesday, market open
+    before = stocks.load(path)
+    assert before.index[-1] == pd.Timestamp("2025-12-02", tz="UTC")
+    stocks.update(path, pd.Timestamp("2025-12-07 12:00", tz="UTC"))  # Sunday
+    after = stocks.load(path)
+    assert after.index[-1] == pd.Timestamp("2025-12-05", tz="UTC")
+    pd.testing.assert_frame_equal(after.iloc[: len(before)], before)
+
+
+def test_stock_value_reinvests_dividends_and_never_looks_ahead():
+    days = pd.DatetimeIndex(["2025-12-01", "2025-12-02", "2025-12-03"], tz="UTC")
+    prices = pd.DataFrame({"close": [100.0, 99.0, 108.9], "dividend": [0.0, 1.0, 0.0]}, index=days)
+    times = pd.DatetimeIndex(["2025-12-02 21:00", "2025-12-03", "2025-12-04"], tz="UTC")
+    assert stocks.value_at(prices, times).round(6).tolist() == [1.0, 1.0, 1.1]
+    with pytest.raises(DataError):
+        stocks.value_at(prices, pd.DatetimeIndex(["2025-12-01"], tz="UTC"))
+
+
+def test_stock_index_gets_the_same_deposits(bot, edit):
+    edit("paper.yaml", "enabled: false", "enabled: true")
+    edit("paper.yaml", "day_of_month: 1", "day_of_month: 15")
+    for day in range(0, 40, 3):
+        bot.run(START + day * DAY)
+    held = bot.account("btc_hold")
+    curve = stock_index(bot.root, held).curve
+    assert curve["contributed"].iloc[-1] == 200
+    growth = curve["nav"].iloc[-1]
+    late = curve["nav"][curve["contributed"] == 100].iloc[-1]  # value when the second $100 came
+    assert curve["equity"].iloc[-1] == pytest.approx(100 * growth + 100 * growth / late)
+
+
+def test_missing_stock_prices_never_stop_the_bot(bot, monkeypatch):
+    def fail(start, now):
+        raise DataError("S&P 500 prices: HTTPError")
+
+    monkeypatch.setattr(stocks, "_fetch", fail)
+    bot.run()
+    result = bot.run(START + DAY + 8 * HOUR)
+    assert result["errors"] == [] and "HTTPError" in result["sp500"]
+    (text,) = bot.said("Good morning")
+    assert "S&amp;P" not in text
 
 
 # --- Account

@@ -36,6 +36,7 @@ def test_first_day(bot):
     assert result["strategies"] == ["ensemble_1d", "rotation_1d"]
     assert "After 1 day, $200.00" in html and "Bot running" in html
     assert "No orders yet" in html
+    assert "an S&amp;P 500 fund would have" in html and "Against S&amp;P 500" in html
     assert len(figures) == 2 + 2 + 6  # growth and drawdown, two ranges, six coins
 
 

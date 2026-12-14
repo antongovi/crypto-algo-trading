@@ -11,6 +11,8 @@ minimum_evidence:
     tsmom_1d: 25
     slowtrend_1d: 25
     pullback_1d: 25
+    squeeze_1d: 25
+    volmom_1d: 25
 
 performance:
   # Paper return must sit inside this backtest Monte Carlo band for the same horizon.

@@ -295,3 +295,16 @@ def test_early_period_is_used_once_and_judged(project, capsys):
     assert "An earlier unseen period" in (project / out["report"]).read_text()
     assert main([*command, "--early"]) == 1
     assert main([*command, "--holdout"]) == 0  # the other period is still available
+
+
+def test_synthetic_prices_keep_volume_with_its_bar():
+    market = make_market(400, timeframe="1d")
+    rng = np.random.default_rng(0)
+    for bars in market["1d"].values():
+        # Busy days are exactly the days with big moves.
+        bars["volume"] = 1 + 50 * bars["close"].pct_change().abs().fillna(0)
+    index = market["1d"]["BTC"].index
+    built = synthetic_market(market, "1d", index[100], index[-1], 1, rng)["1d"]["BTC"]
+    moves = built["close"].pct_change().abs()
+    assert built["volume"].std() > 0.1
+    assert built["volume"].corr(moves) > 0.8

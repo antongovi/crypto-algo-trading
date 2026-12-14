@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import Any
 
 import pandas as pd
@@ -9,6 +10,7 @@ import pandas as pd
 from bot.reporting.metrics import drawdown
 from bot.reporting.page import LABELS, SHORT, money, percent, price, signed
 from bot.runtime.account import PaperAccount
+from bot.runtime.benchmark import StockIndex
 
 
 def trades(name: str, fills: list[dict[str, Any]], closed: list[dict[str, Any]], zone: str) -> list[str]:
@@ -55,7 +57,7 @@ def gate_change(name: str, gate: dict[str, Any], days: int) -> str:
 
 def summary(
     strategies: list[PaperAccount], baselines: list[PaperAccount], gates: dict[str, Any],
-    failures: int, now: pd.Timestamp, weekly: bool = False,
+    failures: int, now: pd.Timestamp, weekly: bool = False, stocks: StockIndex | None = None,
 ) -> str:
     """The morning message, or the longer one on Mondays, in Telegram's HTML."""
     since = now - pd.Timedelta(days=7 if weekly else 1)
@@ -63,7 +65,8 @@ def summary(
     strategies, baselines = (
         [a for a in accounts if a.history["curve"]] for accounts in (strategies, baselines)
     )
-    profits = {a.name: _profit(a.curve, since) for a in [*strategies, *baselines]}
+    compared = [*baselines, *([stocks] if stocks else [])]
+    profits = {a.name: _profit(a.curve, since) for a in [*strategies, *compared]}
     recent, total = (sum(profits[a.name][i] for a in strategies) for i in (0, 1))
     value = sum(account.curve["equity"].iloc[-1] for account in strategies)
     title = "📅 <b>Your week" if weekly else "☀️ <b>Good morning"
@@ -73,20 +76,22 @@ def summary(
         f"{_direction(recent)} <b>{signed(recent)}</b> in the last {period}",
         f"💰 <b>{money(value)}</b> in total, {signed(total)} since the start",
     ]
-    if "btc_hold" in profits:
-        ahead = sum(profits[a.name][1] > profits["btc_hold"][1] for a in strategies)
-        lines.append(f"🏁 {ahead} of {len(strategies)} strategies ahead of just holding BTC")
+    for rival, what in (("btc_hold", "BTC"), ("sp500", "the S&P 500")):
+        if rival in profits:
+            ahead = sum(profits[a.name][1] > profits[rival][1] for a in strategies)
+            lines.append(f"🏁 {ahead} of {len(strategies)} strategies ahead of {escape(what)}")
 
-    def row(account: PaperAccount) -> str:
+    def row(account: PaperAccount | StockIndex) -> str:
         last, overall = profits[account.name]
         worth = money(account.curve["equity"].iloc[-1])
-        return f"{SHORT[account.name]:<9}{worth:>8}{signed(last):>8}{signed(overall):>8}"
+        return escape(f"{SHORT[account.name]:<8}{worth:>8}{_colored(last)}{_colored(overall)}")
 
+    # Telegram has no coloured text, so a green or red mark goes in front of each amount.
     table = [
-        f"{'':<9}{'Value':>8}{period:>8}{'Total':>8}",
-        *map(row, strategies), "─" * 33, *map(row, baselines),
+        f"{'':<8}{'Value':>8}{period:>9}{'Total':>9}",
+        *map(row, strategies), "─" * 34, *map(row, compared),
     ]
-    lines += ["", "<pre>" + "\n".join(table) + "</pre>"]
+    lines += ["", "<pre>" + "\n".join(table) + "</pre>", "🟢 won money  🔴 lost money"]
 
     for account in strategies:
         portfolio, fills = account.engine.portfolio, account.history["fills"]
@@ -118,6 +123,13 @@ def _profit(curve: pd.DataFrame, since: pd.Timestamp) -> tuple[float, float]:
     before = profit[profit.index <= since]
     total = float(profit.iloc[-1])
     return total - (float(before.iloc[-1]) if len(before) else 0.0), total
+
+
+def _colored(value: float) -> str:
+    """Nine columns wide; the mark takes two of them. The dollar sign is left out to fit."""
+    value = round(value, 2)
+    amount = signed(value).replace("$", "")
+    return f" {'🟢' if value > 0 else '🔴'}{amount:>6}" if value else f"{amount:>9}"
 
 
 def _direction(value: float) -> str:

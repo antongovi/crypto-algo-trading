@@ -7,6 +7,7 @@ from typing import Any
 from bot.config import Config, ConfigError
 from bot.strategies.base import Strategy
 from bot.strategies.baselines import BuyAndHold, Cash
+from bot.strategies.breakout_volume import Squeeze, VolumeMomentum
 from bot.strategies.daily_trend import Ensemble, SlowTrend, TimeSeriesMomentum
 from bot.strategies.meanrev import MeanReversion
 from bot.strategies.pullback import Pullback
@@ -21,6 +22,8 @@ STRATEGIES: dict[str, type[Strategy]] = {
     "tsmom_1d": TimeSeriesMomentum,
     "slowtrend_1d": SlowTrend,
     "pullback_1d": Pullback,
+    "squeeze_1d": Squeeze,
+    "volmom_1d": VolumeMomentum,
 }
 BASELINES = ("btc_hold", "eth_hold", "equal_weight", "cash")
 

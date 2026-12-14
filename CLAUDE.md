@@ -122,7 +122,7 @@ interface: `generate_signals(closed_bars) -> target positions`, with params in Y
 
 ### Baselines (always reported alongside)
 - BTC buy-and-hold, ETH buy-and-hold, equal-weight universe buy-and-hold (monthly
-  rebalance), cash. Baselines get the same deposits as the strategies so the comparison is fair.
+  rebalance), cash, and an S&P 500 ETF (SPY, dividends reinvested; comparison only). Baselines get the same deposits as the strategies so the comparison is fair.
 
 ## Validation workflow (run for every strategy version, in this order)
 

@@ -27,10 +27,13 @@ COLORS = {
     "tsmom_1d": ("#f2a600", "#d28e05"),
     "slowtrend_1d": ("#008a17", "#0aac23"),
     "pullback_1d": ("#ee7fac", "#e24d8b"),
+    "squeeze_1d": ("#0095b0", "#2aa5bf"),
+    "volmom_1d": ("#a8572b", "#c9794a"),
     "btc_hold": ("#666666", "#b5b5b5"),
     "equal_weight": ("#a6a6a6", "#777777"),
     "eth_hold": ("#858585", "#969696"),
     "cash": ("#c2c2c2", "#5c5c5c"),
+    "sp500": ("#333333", "#e0e0e0"),
     "ink": ("#191919", "#efefef"),
     "muted": ("#666666", "#9c9c9c"),
     "grid": ("#e7e7e7", "#303030"),
@@ -51,17 +54,20 @@ LABELS = {
     "tsmom_1d": "Monthly momentum (daily)",
     "slowtrend_1d": "Slow trend (daily)",
     "pullback_1d": "Pullback (daily)",
+    "squeeze_1d": "Quiet breakout (daily)",
+    "volmom_1d": "Volume momentum (daily)",
     "btc_hold": "Hold BTC",
     "eth_hold": "Hold ETH",
     "equal_weight": "Hold all coins equally",
+    "sp500": "S&P 500 (shares)",
     "cash": "Cash",
 }
-# For phone messages and narrow spaces, at most nine characters.
+# For phone messages and narrow spaces, at most eight characters.
 SHORT = {
-    "trend_4h": "Trend 4h", "meanrev_1h": "Mean rev.", "rotation_1d": "Rotation",
+    "trend_4h": "Trend 4h", "meanrev_1h": "Mean rev", "rotation_1d": "Rotation",
     "ensemble_1d": "Ensemble", "tsmom_1d": "Momentum", "slowtrend_1d": "Slow",
-    "pullback_1d": "Pullback", "btc_hold": "Hold BTC", "eth_hold": "Hold ETH",
-    "equal_weight": "Hold all", "cash": "Cash",
+    "pullback_1d": "Pullback", "squeeze_1d": "Breakout", "volmom_1d": "Vol. mom", "btc_hold": "Hold BTC", "eth_hold": "Hold ETH",
+    "equal_weight": "Hold all", "cash": "Cash", "sp500": "S&P 500",
 }
 # Plain-language explanations, shown wherever the metric appears.
 GLOSSARY = {

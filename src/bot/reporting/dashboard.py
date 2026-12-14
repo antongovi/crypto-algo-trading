@@ -11,12 +11,13 @@ import pandas as pd
 from markupsafe import Markup
 
 from bot.config import Config, ConfigError
-from bot.data import empty_bars
+from bot.data import DataError, empty_bars, stocks
 from bot.reporting import page, regime
 from bot.reporting.metrics import daily_nav, drawdown, summarize, worst_drawdowns
 from bot.reporting.page import LABELS, SHORT, money, number, percent, price, signed, term
 from bot.reporting.validation_report import REGIME_LABELS, fan_traces
 from bot.runtime.account import PaperAccount, closed_trades
+from bot.runtime.benchmark import PRICES, stock_index
 from bot.runtime.feed import BarStore
 from bot.strategies.registry import BASELINES
 from bot.validation.suite import by_regime, evidence_path
@@ -98,11 +99,17 @@ class _View:
         # Comparisons first, so that strategies are drawn on top.
         self.shown = [accounts[n] for n in ("equal_weight", "btc_hold") if n in accounts]
         self.shown += strategies
+        self.prices = stocks.load(root / PRICES)
+        self.stocks = stock_index(root, accounts.get("btc_hold"))
         self.curves = {name: account.curve for name, account in accounts.items()}
         self.metrics = {
             name: summarize(self.curves[name], closed_trades(account.history), _fills(account))
             for name, account in accounts.items()
         }
+        if self.stocks:
+            self.shown.insert(0, self.stocks)
+            self.curves["sp500"] = self.stocks.curve
+            self.metrics["sp500"] = summarize(self.stocks.curve, [], [])
 
     def context(self, unreadable: list[str]) -> dict[str, Any]:
         return {
@@ -114,6 +121,8 @@ class _View:
             "cards": [self._card(account) for account in self.strategies],
             "growth": self._growth(),
             "money_table": self._money_table(),
+            "stocks_old": f"{self.prices.index[-1]:%-d %b}"
+            if self.stocks and stocks.is_stale(self.prices, self.now) else None,
             "drawdown": self._drawdown(),
             "metrics_table": self._metrics_table(),
             "young": max((a.days for a in self.strategies), default=0) < SETTLED_DAYS,
@@ -131,9 +140,10 @@ class _View:
 
     # --- Overview
 
-    def _headline(self) -> str:
+    def _headline(self) -> tuple[str, str]:
+        """The result, and what the same money would have done elsewhere."""
         if not self.strategies:
-            return "No strategy is running yet."
+            return "No strategy is running yet.", ""
         profit = sum(self.metrics[a.name]["pnl_usd"] for a in self.strategies)
         paid_in = sum(self.metrics[a.name]["contributed_usd"] for a in self.strategies)
         days = max(a.days for a in self.strategies)
@@ -142,10 +152,13 @@ class _View:
             else f"is down {money(-profit)}" if round(profit, 2) < 0 else "hasn't changed"
         )
         text = f"After {days} {'day' if days == 1 else 'days'}, {money(paid_in)} of pretend money {result}."
-        if "btc_hold" in self.metrics:
-            held = self.metrics["btc_hold"]["total_return"] * paid_in
-            text += f" Simply holding BTC would have {'lost' if held < 0 else 'made'} {money(abs(held))}."
-        return text
+        others = []
+        for rival, what in (("btc_hold", "holding BTC"), ("sp500", "an S&P 500 fund")):
+            if rival in self.metrics:
+                result = self.metrics[rival]["total_return"] * paid_in
+                others.append(f"{what} would have {'lost' if result < 0 else 'made'} {money(abs(result))}")
+        sentence = " and ".join(others)
+        return text, f"{sentence[:1].upper()}{sentence[1:]}." if others else ""
 
     def _health(self, unreadable: list[str]) -> dict[str, str]:
         last, success = self.runner["last_run"], self.runner["last_success"]
@@ -166,9 +179,11 @@ class _View:
         metrics, name = self.metrics[account.name], account.name
         gate = self._gate(account)
         recent = self.now - pd.Timedelta(days=7)
-        against = None
-        if "btc_hold" in self.metrics:
-            against = metrics["total_return"] - self.metrics["btc_hold"]["total_return"]
+        against = [
+            {"label": f"Against {what}", "text": percent(gap, 1, True), "kind": _tone(gap)}
+            for rival, what in (("btc_hold", "BTC"), ("sp500", "S&P 500")) if rival in self.metrics
+            for gap in [metrics["total_return"] - self.metrics[rival]["total_return"]]
+        ]
         band = self._band(account)
         if account.engine.risk.halted:
             status = ("bad", "Stopped buying")
@@ -183,8 +198,7 @@ class _View:
             "value": money(metrics["final_equity_usd"]), "profit": signed(metrics["pnl_usd"]),
             "profit_kind": _tone(metrics["pnl_usd"]),
             "return": percent(metrics["total_return"], 1, True),
-            "against": f"{percent(against, 1, True)}" if against is not None else "–",
-            "against_kind": _tone(against or 0),
+            "against": against,
             "drop": percent(metrics["max_drawdown"], 1),
             "trades": sum(pd.Timestamp(f["time"]) > recent for f in account.history["fills"]),
             "holdings": self._holdings(account),
@@ -203,7 +217,8 @@ class _View:
             start = pd.Timestamp(account.started)
             x = [self._stamp(start), *map(self._stamp, curve.index)]
             traces.append(page.line(
-                account.name, x, [100.0, *(100 * curve["nav"])], hovertemplate="$%{y:.2f}"))
+                account.name, x, [100.0, *(100 * curve["nav"])], hovertemplate="$%{y:.2f}",
+                **_style(account.name)))
         menu = {
             "type": "buttons", "direction": "right", "x": 1, "xanchor": "right", "y": -0.12,
             "yanchor": "top", "showactive": False, "bgcolor": "$surface", "bordercolor": "$axis",
@@ -231,14 +246,16 @@ class _View:
         return page.table(["", "Worth now", "Won or lost", term("Total return"), "Paid in"], rows)
 
     def _order(self) -> list[str]:
-        return [a.name for a in self.strategies] + [n for n in BASELINES if n in self.accounts]
+        names = [a.name for a in self.strategies]
+        return names + [n for n in ("sp500", *BASELINES) if n in self.metrics]
 
     # --- Strategies
 
     def _drawdown(self) -> Markup:
         traces = [
             page.line(a.name, [self._stamp(t) for t in (a.started, *self.curves[a.name].index)],
-                      [0.0, *drawdown(self.curves[a.name]["nav"])], hovertemplate="%{y:.1%}")
+                      [0.0, *drawdown(self.curves[a.name]["nav"])], hovertemplate="%{y:.1%}",
+                      **_style(a.name))
             for a in self.shown
         ]
         low = min((min(trace["y"]) for trace in traces), default=0.0)
@@ -265,8 +282,8 @@ class _View:
         closing = {"trades", "trades_per_week"}
 
         def cell(name: str, key: str, show: Any, needs_time: bool) -> str:
-            if (needs_time and self.accounts[name].days < SETTLED_DAYS) or (
-                key in closing and name in BASELINES
+            if (needs_time and len(self.curves[name].resample("1D")) < SETTLED_DAYS) or (
+                key in closing and name in (*BASELINES, "sp500")
             ):
                 return "–"
             return show(self.metrics[name][key])
@@ -451,9 +468,30 @@ class _View:
             "label": LABELS[account.name], "name": account.name, "ready": gate["ready"],
             "checks": gate["checks"], "passed": sum(c["passed"] for c in gate["checks"]),
             "verdict": evidence["verdict"] if evidence else "not validated",
-            "facts": _validation_facts(account.name, evidence) if evidence else None,
+            "facts": self._validation_facts(evidence) if evidence else None,
             "report": f"reports/{report.name}" if report.is_file() else None,
         }
+
+    def _validation_facts(self, evidence: dict[str, Any]) -> Markup:
+        periods = [("Building,", evidence["period"], evidence["metrics"])]
+        for title, key in (("Unseen,", "holdout"), ("Unseen,", "early")):
+            if tested := evidence.get(key):
+                periods.append((title, tested["period"], {
+                    "without_stop": tested["metrics"], "btc_hold": tested["btc_hold"]}))
+        return page.table(
+            ["Period", "Return", "S&P 500", "Holding BTC", "Worst drop", "BTC's worst drop"],
+            [[f"{title} {start[:4]}–{end[2:4]}", percent(m["without_stop"]["total_return"], 0, True), self._stocks_over(start, end),
+              percent(m["btc_hold"]["total_return"], 0, True), percent(m["without_stop"]["max_drawdown"]),
+              percent(m["btc_hold"]["max_drawdown"])] for title, (start, end), m in periods],
+        )
+
+    def _stocks_over(self, start: str, end: str) -> str:
+        times = pd.DatetimeIndex([start, pd.Timestamp(end) + pd.Timedelta(days=1)], tz="UTC")
+        try:
+            first, last = stocks.value_at(self.prices, times)
+        except DataError:
+            return "–"
+        return percent(last / first - 1, 0, True)
 
     # --- Time
 
@@ -468,20 +506,6 @@ class _View:
         return f"{self._local(time):%Y-%m-%dT%H:%M}"
 
 
-def _validation_facts(name: str, evidence: dict[str, Any]) -> Markup:
-    periods = [("Building,", evidence["period"], evidence["metrics"])]
-    for title, key in (("Unseen,", "holdout"), ("Unseen,", "early")):
-        if tested := evidence.get(key):
-            periods.append((title, tested["period"], {
-                "without_stop": tested["metrics"], "btc_hold": tested["btc_hold"]}))
-    return page.table(
-        ["Period", "Return", "Holding BTC", "Worst drop", "BTC's worst drop"],
-        [[f"{title} {start[:4]}–{end[2:4]}", percent(m["without_stop"]["total_return"], 0, True),
-          percent(m["btc_hold"]["total_return"], 0, True), percent(m["without_stop"]["max_drawdown"]),
-          percent(m["btc_hold"]["max_drawdown"])] for title, (start, end), m in periods],
-    )
-
-
 class _Fill:
     """The two numbers `summarize` needs from a fill."""
 
@@ -491,6 +515,11 @@ class _Fill:
 
 def _fills(account: PaperAccount) -> list[_Fill]:
     return [_Fill(row) for row in account.history["fills"]]
+
+
+def _style(name: str) -> dict[str, Any]:
+    """Dashes set shares apart from the grey lines that hold coins."""
+    return {"line": {"dash": "6px,3px"}} if name == "sp500" else {}
 
 
 def _tone(value: float) -> str:

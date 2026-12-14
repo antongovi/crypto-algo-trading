@@ -11,8 +11,9 @@
 <section id="overview">
 <p class="bar small">{{ status(health.kind, health.text) }}
 <span class="muted">Updated {{ updated }} <span data-updated="{{ now }}"></span> · {{ health.detail }}</span></p>
-<h1>{{ headline }}</h1>
-<p class="muted">No real money is involved. Each strategy started with its own pretend $100.</p>
+<h1>{{ headline[0] }}</h1>
+{% if headline[1] %}<p>{{ headline[1] }}</p>
+{% endif %}<p class="muted">No real money is involved. Each strategy started with its own pretend $100.</p>
 
 <div class="strategies">
 {% for card in cards %}
@@ -21,7 +22,9 @@
 <div class="big">{{ card.value }} <span class="{{ card.profit_kind }}">{{ card.profit }}</span></div>
 <dl>
 <div><dt>{{ term("Total return") }}</dt><dd>{{ card.return }}</dd></div>
-<div><dt>Compared with BTC</dt><dd class="{{ card.against_kind }}">{{ card.against }}</dd></div>
+{% for rival in card.against %}
+<div><dt>{{ rival.label }}</dt><dd class="{{ rival.kind }}">{{ rival.text }}</dd></div>
+{% endfor %}
 <div><dt>{{ term("Max drawdown") }}</dt><dd>{{ card.drop }}</dd></div>
 <div><dt>Orders in 7 days</dt><dd>{{ card.trades }}</dd></div>
 </dl>
@@ -33,8 +36,9 @@
 </div>
 
 {% if regime %}<p class="card"><strong>{{ regime.text }}.</strong> <span class="muted">{{ regime.detail }}</span></p>{% endif %}
-{{ figure("What $100 would be worth now", growth, "Every line starts at $100 on the day paper trading began. Coloured lines are the strategies; grey lines simply hold coins. A strategy is only useful if it beats the grey lines, or falls much less than they do. The log scale makes equal percentage changes look equal, which helps once values have moved a lot.") }}
+{{ figure("What $100 would be worth now", growth, "Every line starts at $100 on the day paper trading began. Coloured lines are the strategies; solid grey lines simply hold coins, and the dashed line is an S&P 500 fund with dividends reinvested. A strategy is only useful if it beats those, or falls much less than they do. The log scale makes equal percentage changes look equal, which helps once values have moved a lot.") }}
 <div class="card"><h3>Money</h3>{{ money_table }}
+{% if stocks_old %}<p class="small muted">S&amp;P 500 prices couldn't be updated since {{ stocks_old }}.</p>{% endif %}
 <details><summary>How to read this</summary><p>“Won or lost” is in dollars and depends on how much was paid in and when. “Total return” ignores the timing of deposits, so it is the fair way to compare.</p></details></div>
 </section>
 

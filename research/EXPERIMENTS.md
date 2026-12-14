@@ -6,6 +6,18 @@ leaving one out makes results look better than they are.
 
 "Breaker" is the 30% drawdown stop, which nobody resets during a backtest.
 
+Plan written on 2026-12-14, before running any of it. Three ideas, one version each, no tuning
+afterwards: `squeeze_1d` (breakout after a quiet period, textbook Bollinger settings), `volmom_1d`
+(28-day momentum bought only on rising volume), and `blend` (half in `ensemble_1d`, half in
+`rotation_1d`, nothing new to set). An idea counts as better only if it beats the current two and
+holds up against the S&P 500. Caution: the 2019-2026 period was already known when these were
+chosen, so "unseen" results are weaker evidence here than for the earlier strategies.
+
+Outcome: none of the three is better. `squeeze_1d` is rejected (its timing is no better than
+random). `volmom_1d` did much worse on unseen data (+11% since 2024). `blend` returned the same as
+the S&P 500 since 2024 (+53%) with a slightly deeper worst drop, and scrambled prices match it 9.8%
+of the time (`research/blend.py`). Paper trading keeps `ensemble_1d` and `rotation_1d`.
+
 | # | Date | Strategy | Version | Params | Period | Costs | Breaker | CAGR | Sharpe | Max DD | Trades | Notes |
 |---|------|----------|---------|--------|--------|-------|---------|------|--------|--------|--------|-------|
 | E1 | 2026-12-13 | meanrev_1h | v1 | atr_period=14, atr_stop_mult=2.5, bb_period=20, bb_std=2.5, entry=either, position_pct=0.25, regime_sma_days=200, rsi_entry=10, rsi_period=2, time_stop_hours=48 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | on | -3.5% | -0.04 | -31.5% | 264 |  |
@@ -47,6 +59,11 @@ leaving one out makes results look better than they are.
 | E37 | 2026-12-13 | slowtrend_1d | v1 | average_days=100, band=0.02 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | off | 139.7% | 1.42 | -74.2% | 76 | validated |
 | E38 | 2026-12-13 | pullback_1d | v1 | exit_days=5, max_days=10, position_pct=0.25, rsi_entry=10, rsi_period=2, trend_days=200 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | on | 36.1% | 0.69 | -25.4% | 130 | validated |
 | E39 | 2026-12-13 | pullback_1d | v1 | exit_days=5, max_days=10, position_pct=0.25, rsi_entry=10, rsi_period=2, trend_days=200 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | off | 36.1% | 0.69 | -25.4% | 130 | validated |
+| E40 | 2026-12-14 | squeeze_1d | v1 | band_days=20, band_width=2.0, position_pct=0.25, quiet_days=180, quiet_share=0.25 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | on | 20.9% | 0.87 | -32.8% | 30 | validated |
+| E41 | 2026-12-14 | squeeze_1d | v1 | band_days=20, band_width=2.0, position_pct=0.25, quiet_days=180, quiet_share=0.25 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | off | 25.7% | 0.86 | -39.1% | 63 | validated |
+| E42 | 2026-12-14 | volmom_1d | v1 | momentum_days=28, volume_base_days=90, volume_days=28 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | on | 54.7% | 1.01 | -38.6% | 14 | validated |
+| E43 | 2026-12-14 | volmom_1d | v1 | momentum_days=28, volume_base_days=90, volume_days=28 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | off | 82.3% | 1.22 | -50.5% | 108 | validated |
+| E44 | 2026-12-14 | blend | v1 | ensemble_1d=0.5, rotation_1d=0.5 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | off | 48.3% | 1.68 | -21.1% | - | half in each, from their validated runs |
 
 ## Holdout evaluations
 
@@ -67,3 +84,7 @@ The holdout (2024-01-01 onwards) is evaluated once per frozen version. Every loo
 | 2026-12-13 | tsmom_1d | v1 | 2024-01-01 to 2026-12-12 | return 23.3%, Sharpe 0.38, max drawdown -52.9%, 214 trades | |
 | 2026-12-13 | slowtrend_1d | v1 | 2024-01-01 to 2026-12-12 | return 58.1%, Sharpe 0.58, max drawdown -38.6%, 69 trades | |
 | 2026-12-13 | pullback_1d | v1 | 2024-01-01 to 2026-12-12 | return 12.6%, Sharpe 0.30, max drawdown -19.8%, 127 trades | |
+| 2026-12-14 | squeeze_1d | v1 | 2024-01-01 to 2026-12-12 | return 63.1%, Sharpe 0.74, max drawdown -33.3%, 70 trades | |
+| 2026-12-14 | squeeze_1d | v1 | 2019-01-01 to 2020-12-31 | return 241.4%, Sharpe 1.80, max drawdown -23.0%, 38 trades | |
+| 2026-12-14 | volmom_1d | v1 | 2024-01-01 to 2026-12-12 | return 11.1%, Sharpe 0.27, max drawdown -39.2%, 105 trades | |
+| 2026-12-14 | volmom_1d | v1 | 2019-01-01 to 2020-12-31 | return 78.9%, Sharpe 0.87, max drawdown -42.0%, 51 trades | |

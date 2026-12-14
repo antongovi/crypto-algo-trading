@@ -1,9 +1,25 @@
 import shutil
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
+from bot.data import stocks
+
 REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def fake_stocks(monkeypatch):
+    """Weekday prices rising 0.1% a session, instead of a download."""
+
+    def fetch(start, now):
+        days = pd.bdate_range(stocks.FIRST_DAY, now.floor("1D"), tz="UTC")
+        prices = pd.DataFrame({"close": [100 * 1.001**i for i in range(len(days))]}, index=days)
+        prices["dividend"] = 0.0
+        return prices[prices.index >= start.floor("1D")].rename_axis("day")
+
+    monkeypatch.setattr(stocks, "_fetch", fetch)
 
 
 @pytest.fixture

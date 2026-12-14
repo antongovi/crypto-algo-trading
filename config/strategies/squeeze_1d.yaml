@@ -1,0 +1,12 @@
+name: squeeze_1d
+version: v1
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 1d
+max_positions: 4
+max_exposure: 1.0
+params:
+  band_days: 20          # standard Bollinger settings
+  band_width: 2.0
+  quiet_days: 180
+  quiet_share: 0.25
+  position_pct: 0.25

@@ -1,0 +1,10 @@
+name: volmom_1d
+version: v1
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 1d
+max_positions: 6
+max_exposure: 1.0
+params:
+  momentum_days: 28
+  volume_days: 28
+  volume_base_days: 90

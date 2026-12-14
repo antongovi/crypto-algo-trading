@@ -17,9 +17,10 @@ from typing import Any
 import pandas as pd
 
 from bot.config import Config, ConfigError, Mode
-from bot.data import DataError, Unavailable, Unreachable
+from bot.data import DataError, Unavailable, Unreachable, stocks
 from bot.runtime import messages
 from bot.runtime.account import PaperAccount, write_json
+from bot.runtime.benchmark import PRICES, stock_index
 from bot.runtime.feed import BarStore
 from bot.runtime.gate import evaluate
 from bot.runtime.telegram import Telegram, TelegramError
@@ -67,6 +68,11 @@ class Runner:
                 # Drop half-finished work: go back to the last saved state.
                 accounts[name] = PaperAccount(self.config, self.folder, name)
 
+        try:
+            stocks.update(self.root / PRICES, now)
+            compared = "up to date"
+        except DataError as exc:  # only a comparison; trading doesn't depend on it
+            compared = str(exc)
         self._judge_gates(accounts, now)
         self._summaries(accounts, now)
         self._finish(now)
@@ -75,6 +81,7 @@ class Runner:
             "telegram": "sent" if self.telegram.configured else "not configured",
             "gates": {n: f"{sum(c['passed'] for c in g['checks'])}/{len(g['checks'])}"
                       for n, g in self.state["gates"].items()},
+            "sp500": compared,
             "errors": self.errors,
         }
 
@@ -196,7 +203,8 @@ class Runner:
             since = now - pd.Timedelta(days=7 if weekly else 1)
             failures = sum(pd.Timestamp(f["time"]) > since for f in self.state["failures"])
             gates = self.state["gates"]
-            text = messages.summary(strategies, baselines, gates, failures, local, weekly)
+            shares = stock_index(self.root, accounts.get("btc_hold"))
+            text = messages.summary(strategies, baselines, gates, failures, local, weekly, shares)
             self._say(text, rich=True)
 
         # On Mondays the weekly summary takes the place of the daily one.

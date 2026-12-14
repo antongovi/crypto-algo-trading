@@ -44,6 +44,11 @@ PARAMS = {
         "trend_days": 200, "rsi_period": 2, "rsi_entry": 10, "exit_days": 5, "max_days": 10,
         "position_pct": 0.25,
     },
+    "squeeze_1d": {
+        "band_days": 20, "band_width": 2.0, "quiet_days": 180, "quiet_share": 0.25,
+        "position_pct": 0.25,
+    },
+    "volmom_1d": {"momentum_days": 28, "volume_days": 28, "volume_base_days": 90},
 }
 
 
@@ -383,3 +388,37 @@ def test_backtest_command_refuses_the_holdout(stored, capsys):
     assert main(["backtest", "--strategy", "trend_4h", "--end", "2024-01-01"]) == 1
     assert "holdout" in json.loads(capsys.readouterr().out)["error"]
     assert "| E1 |" not in stored.read_text()
+
+
+def test_squeeze_needs_both_quiet_and_breakout(config):
+    strategy = create(config, "squeeze_1d")
+    market = make_market(400, strategy.coins, "1d", volatility=0.0)
+    days = np.arange(400)
+    rng = np.random.default_rng(1)
+    # Lively for 300 days, then calm for 60, then a jump. ETH got livelier before its jump.
+    noise = rng.normal(0, 0.03, 400)
+    calm = np.where((days >= 300) & (days < 360), noise / 10, noise)
+    for coin, moves in (("BTC", calm), ("ETH", np.where(days >= 300, 2 * noise, noise))):
+        moves = moves.copy()
+        moves[360:] = 0.0
+        moves[360] = 0.15
+        market["1d"][coin]["close"] = 100 * np.exp(moves.cumsum())
+    enter = strategy.prepare(market)["enter"].iloc[360]
+    assert enter["BTC"] == 1 and enter["ETH"] == 0
+
+    v = view(("BTC", "ETH"), enter=(1.0, 0.0), leave=(0.0, 1.0), strength=(3.0, 0.0))
+    targets = strategy.decide(v, {"ETH": position()})
+    assert targets["BTC"].weight == 0.25 and targets["ETH"].weight == 0
+
+
+def test_volume_momentum_needs_rising_volume_to_buy(config):
+    strategy = create(config, "volmom_1d")
+    market = make_market(200, strategy.coins, "1d", volatility=0.0)
+    rising = 100 * 1.01 ** np.arange(200)
+    for coin in ("BTC", "ETH"):
+        market["1d"][coin]["close"] = rising
+    market["1d"]["BTC"]["volume"] = np.linspace(1, 3, 200)
+    market["1d"]["ETH"]["volume"] = np.linspace(3, 1, 200)
+    last = {k: t.iloc[-1] for k, t in strategy.prepare(market).items()}
+    assert last["enter"]["BTC"] == 1 and last["enter"]["ETH"] == 0
+    assert last["leave"]["ETH"] == 0  # falling volume alone is no reason to sell

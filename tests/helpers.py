@@ -12,7 +12,7 @@ COINS = ("BTC", "ETH", "SOL")
 def make_market(periods=400, coins=COINS, timeframe="4h", seed=0, volatility=0.02):
     """Random-walk bars whose opens gap away from the previous close, so that filling at the
     wrong price shows up in the results."""
-    rng = np.random.default_rng(seed)
+    rng, volumes = np.random.default_rng(seed), np.random.default_rng(seed + 1000)
     index = pd.date_range("2024-01-01", periods=periods, freq=BAR_LENGTH[timeframe], tz="UTC")
     index = index.astype("datetime64[ms, UTC]").rename("open_time")
     frames = {}
@@ -25,7 +25,7 @@ def make_market(periods=400, coins=COINS, timeframe="4h", seed=0, volatility=0.0
                 "high": np.maximum(open_, close) * 1.01,
                 "low": np.minimum(open_, close) * 0.99,
                 "close": close,
-                "volume": 1.0,
+                "volume": volumes.lognormal(0, 0.5, periods),
             },
             index=index,
         )
