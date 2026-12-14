@@ -1,0 +1,17 @@
+name: meanrev_1h
+version: v2
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 1h
+max_positions: 4
+max_exposure: 1.0
+params:
+  entry: bollinger # bollinger | rsi | either
+  bb_period: 20
+  bb_std: 2.5
+  rsi_period: 2
+  rsi_entry: 10
+  regime_sma_days: 200
+  time_stop_hours: 48
+  atr_period: 14
+  atr_stop_mult: 2.5
+  position_pct: 0.25

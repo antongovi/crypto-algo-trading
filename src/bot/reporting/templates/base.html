@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{% endblock %}</title>
+<style>
+:root { --page: #f9f9f9; {{ color_css.light }} }
+@media (prefers-color-scheme: dark) { :root { --page: #0b0b0b; {{ color_css.dark }} } }
+{{ css }}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+<script>{{ plotly_js }}</script>
+<script>const COLORS = {{ colors }};</script>
+<script>{{ js }}</script>
+</body>
+</html>

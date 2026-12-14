@@ -1,0 +1,12 @@
+name: ensemble_1d
+version: v1
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 1d
+max_positions: 3
+max_exposure: 1.0
+params:
+  speed: 1.0              # scales all nine lookbacks (5 to 360 days)
+  volatility_days: 90
+  target_volatility: 0.40 # yearly
+  max_coins: 3
+  rebalance_band: 0.10

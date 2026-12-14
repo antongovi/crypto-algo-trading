@@ -1,0 +1,31 @@
+# Paper -> live gate. A strategy is READY FOR LIVE only when ALL conditions hold.
+# It is a recommendation: only Anton can switch a strategy to live.
+minimum_evidence:
+  required_verdict: PAPER-TRADE
+  min_paper_days: 90
+  min_closed_trades:
+    trend_4h: 50
+    meanrev_1h: 50
+    rotation_1d: 25
+    ensemble_1d: 25
+    tsmom_1d: 25
+    slowtrend_1d: 25
+    pullback_1d: 25
+
+performance:
+  # Paper return must sit inside this backtest Monte Carlo band for the same horizon.
+  return_band_percentiles: [5, 95]
+  # Paper drawdown must not be worse than this Monte Carlo percentile.
+  max_drawdown_percentile: 95
+  min_net_pnl_usd: 0.0
+  # Versus BTC buy-and-hold: Sharpe at least as good, OR drawdown this much smaller
+  # with a return no more than `similar_return_tolerance` below BTC's.
+  drawdown_reduction_alternative: 0.40
+  similar_return_tolerance: 0.05
+  max_cost_ratio_vs_model: 1.5
+
+reliability:
+  max_replay_discrepancies: 0
+  clean_window_days: 28
+  max_unhandled_failures: 0
+  max_missed_bars: 0

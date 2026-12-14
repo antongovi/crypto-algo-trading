@@ -1,0 +1,13 @@
+# Global kill switch: false blocks every new entry, in every mode.
+trading_enabled: true
+
+# Per-strategy drawdown circuit breaker: halts new entries until manually reset.
+max_drawdown_halt: 0.30
+
+# Hard safety limits. Enforced outside strategy code; a breach halts and alerts.
+hard_limits:
+  max_order_pct_equity: 0.50        # all modes
+  max_order_notional_usd: 100.0     # dry_run and live only (a fixed $ cap would distort long backtests)
+  max_daily_loss_strategy: 0.15     # fraction of the strategy's equity at the UTC day start
+  max_daily_loss_global: 0.10       # same, across all strategies in live mode
+  max_orders_per_hour: 20

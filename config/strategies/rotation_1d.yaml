@@ -1,0 +1,15 @@
+name: rotation_1d
+version: v2
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 1d
+max_positions: 3
+max_exposure: 1.0
+params:
+  momentum_days: 45
+  volatility_days: 45
+  top_n: 3
+  rank_buffer: 1
+  min_momentum: 0.0
+  invested: 0.5          # share of equity split over the slots; the rest stays in cash
+  regime_sma_days: 200   # if above 0, hold cash while BTC is below this average
+  rebalance_band: 0.10   # resize a holding only when its weight is off by more than this

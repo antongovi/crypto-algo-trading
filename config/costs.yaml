@@ -1,0 +1,31 @@
+# Trading costs, as fractions per side (0.0080 = 0.80%).
+# `active` is used everywhere unless a command overrides it with --cost-profile.
+# Fees are for a new, low-volume account. Our orders fill at the market, so the taker rate
+# applies. Binance is left out: it reportedly stopped serving Spanish residents in July 2026.
+active: bitvavo_usdc
+profiles:
+  # https://bitvavo.com/en/fees, category B (USDC markets): 0.05% maker and taker. Seen through
+  # a search excerpt, as the page blocks automated reading. Bitvavo's public API confirms our
+  # markets are category B. Check by eye before going live.
+  bitvavo_usdc:
+    taker_fee: 0.0005
+    slippage: 0.0005
+  # Same exchange, EUR markets (category A): 0.25% taker at the entry tier, per ccxt and
+  # third-party reviews. More liquid and has every coin, but costs five times the fee.
+  bitvavo_eur:
+    taker_fee: 0.0025
+    slippage: 0.0005
+  # Confirmed on https://www.kraken.com/es/pro/fees, 2026-12-13: Tier 1, taker 0.80%.
+  kraken:
+    taker_fee: 0.0080
+    slippage: 0.0005
+  # From a search summary of OKX's EEA notice, regular tier from 2026-09-25, not read directly:
+  # https://www.okx.com/en-eu/help/important-notice-upcoming-spot-fee-adjustment-eea
+  okx_eea:
+    taker_fee: 0.0020
+    slippage: 0.0005
+# Slippage is an estimate. Measured cost of a $50 market buy versus the mid price, one sample on
+# 2026-12-13: 0.013%-0.060% on Kraken USDC and 0.014%-0.072% on Bitvavo USDC, worst for ADA.
+
+# Orders below this are skipped and logged, never rounded up.
+min_order_notional_usd: 10.0

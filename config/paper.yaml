@@ -1,0 +1,10 @@
+# Account simulation settings, shared by backtest and paper trading.
+# Strategies to paper trade: the two that held up best on years they had not seen. Holding BTC,
+# ETH and all coins always runs alongside. Others can be added here; their 90 days start then.
+strategies: [ensemble_1d, rotation_1d]
+initial_cash_usd: 100.0
+deposits:
+  enabled: false
+  amount_usd: 100.0
+  day_of_month: 1
+display_timezone: Europe/Madrid

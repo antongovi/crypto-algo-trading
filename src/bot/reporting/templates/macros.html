@@ -1,0 +1,13 @@
+{% macro status(kind, text) -%}
+<span class="status {{ kind }}" data-icon="{{ {'good': '✓', 'bad': '✕', 'warn': '!'}.get(kind, '–') }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro tile(label, value, note='') -%}
+<div class="tile"><div class="label">{{ label }}</div><div class="value">{{ value }}</div>
+{% if note %}<div class="note">{{ note }}</div>{% endif %}</div>
+{%- endmacro %}
+
+{% macro figure(title, content, how) -%}
+<section class="card"><h3>{{ title }}</h3>{{ content }}
+<details><summary>How to read this</summary><p>{{ how }}</p>{{ caller() if caller else '' }}</details></section>
+{%- endmacro %}

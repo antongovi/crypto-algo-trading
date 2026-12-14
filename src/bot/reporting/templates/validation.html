@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, tile, figure %}
+{% block title %}{{ label }} {{ e.version }}: validation{% endblock %}
+{% block body %}
+<nav><div>
+<a href="#verdict">Verdict</a><a href="#results">Results</a><a href="#luck">Skill or luck</a>
+<a href="#robust">Robustness</a><a href="#expect">What to expect</a><a href="#holdout">Unseen data</a><a href="#setup">Setup</a>
+</div></nav>
+<main>
+
+<section id="verdict">
+<p class="muted small" style="margin-top:1rem">Validation report · {{ label }} {{ e.version }} · {{ e.created }}</p>
+<h1>{{ status(headline.kind, e.verdict) }}</h1>
+<p><strong>{{ headline.opening }}</strong> {{ headline.facts }}</p>
+<div class="tiles">
+{{ tile(term("Total return"), free.total_return|percent, "with the 30% stop: " ~ e.metrics.with_stop.total_return|percent) }}
+{{ tile(term("Max drawdown"), free.max_drawdown|percent, "holding the same coins: " ~ e.metrics.equal_weight.max_drawdown|percent) }}
+{{ tile(term("Sharpe"), free.sharpe|number, "holding the same coins: " ~ e.metrics.equal_weight.sharpe|number) }}
+{{ tile(term("Trades"), free.trades|number(0), free.trades_per_week|number(1) ~ " per week") }}
+</div>
+<div class="card"><h3>{{ headline.score }}</h3>
+<ul class="checks">
+{% for check in checks %}
+<li>{{ status(check.kind, check.question) }}<div class="small">{{ check.detail }}{% if check.level == "warning" and not check.passed %} (a caution, not a failure){% endif %}</div></li>
+{% endfor %}
+</ul></div>
+<p class="muted small">The pass marks were fixed before any strategy was tested. The coins were chosen knowing that they survived until today, which flatters every return here, including the benchmarks. That is why comparisons with the same coins matter more than the returns themselves.</p>
+</section>
+
+<section id="results"><h2>Results, {{ e.period[0] }} to {{ e.period[1] }}</h2>
+{{ figure("Growth of $1 after costs", growth, "Each line shows what $1 at the start would have become. The scale is stretched so that equal distances are equal percentage changes. The dotted line includes the 30% drawdown stop: once tripped, the strategy stops buying until a person resets it, and in a backtest nobody does.") }}
+{{ figure("Drop from the last peak", drawdown, "0% means at an all-time high. Lower means deeper under water, and wide dips mean a long wait to recover.") }}
+<div class="card"><h3>All metrics</h3>{{ metrics }}</div>
+<div class="columns">
+<div class="card"><h3>Return by year</h3>{{ years }}</div>
+<div class="card"><h3>Return by type of market</h3>{{ regimes }}
+<details><summary>How to read this</summary><p>Bull: BTC is above its 200-day average and that average is rising. Bear: the opposite. Choppy: the two disagree. Each day uses only what was known the day before.</p></details></div>
+<div class="card"><h3>Five worst drops</h3>{{ worst }}</div>
+{% call figure("Profit by coin", coins, "If one coin makes most of the profit, the result may be down to that coin rather than the strategy.") %}
+<p>Total profit {{ e.profit.total|money }}. The five best trades made {{ e.profit.best_5_trades|money }}, and positions still open at the end account for {{ e.profit.open_positions|money }}.</p>
+{% endcall %}
+</div></section>
+
+<section id="luck"><h2>Skill or luck?</h2>
+<div class="columns">
+{% call figure("Entries compared with random timing", entry_chart, "The bars show what the same trades would have earned if started at random moments, in the same coins and for the same length of time. The further right the dashed line is of the bars, the less likely its timing is luck.") %}
+{{ entry_table }}<p>In bull markets random entries do well too, so the choppy and bear rows are the harder test.</p>
+{% endcall %}
+{% call figure("Results on scrambled prices", permutation, "The order of all price moves was shuffled, which destroys any pattern but keeps the same ups and downs. If the strategy did as well on these, it wouldn't be using real patterns.") %}
+<p>Scrambled prices did at least as well {{ e.permutation.p_value|percent(1) }} of the time.</p>
+{% endcall %}
+</div>
+<div class="card"><h3>After counting every variant tried</h3>
+<p>{{ e.deflated.trials }} different {{ "setting was" if e.deflated.trials == 1 else "settings were" }} tried across all strategies. The best of that many worthless strategies would be expected to show a Sharpe of about {{ e.deflated.luck_sharpe|number }} by luck. Allowing for that, the confidence that this strategy has a real edge is <strong>{{ e.deflated.probability|percent }}</strong>.</p></div>
+</section>
+
+<section id="robust"><h2>Robustness</h2>
+<div class="columns">
+{% call figure("Nearby settings", heatmap, "Each square is the Sharpe with two settings changed. The outlined square is the one in use. Similar neighbours are a good sign; a single bright square among poor ones means the settings were fitted to the past.") %}
+{{ single }}<p>Sharpe when one setting moves and the rest stay. “Same” means the change rounds to nothing.</p>
+{% endcall %}
+{% call figure("Other versions of history", synthetic, "Prices were rebuilt from " ~ e.synthetic.block_days ~ "-day blocks of the real ones, in random order. The dashed line is the result on the real history. Far to the right means that the real sequence of events was unusually kind.") %}
+<p>The strategy lost money in {{ e.synthetic.losing|percent }} of them.</p>
+{% endcall %}
+</div>
+{% if order %}
+{% call figure("Same trades, different luck", order.chart, "The trades were replayed thousands of times in random order, some repeated and some left out. The bars show the worst drop in each replay. Trades are replayed one after another, so this ignores that several ran at once.") %}
+{{ order.table }}
+{% endcall %}
+{% endif %}
+</section>
+
+<section id="expect"><h2>What to expect in paper trading</h2>
+{% call figure("Range of outcomes over the next year, if the future resembles the test period", fan, "Nine in ten simulated years stay inside the light area, and half stay inside the dark one. Paper results outside the light area are an early warning. This range comes from a period that flattered these coins, so it is probably too optimistic.") %}
+{{ fan_table }}
+<p>“Severe drop” is the worst drop that only 1 in 20 simulated periods exceeded.</p>
+{% endcall %}
+</section>
+
+<section id="holdout"><h2>Unseen data</h2>
+{% if holdout %}
+<p>Tested once, on {{ holdout.evaluated }}, after the settings were frozen: {{ holdout.period[0] }} to {{ holdout.period[1] }}.</p>
+{{ figure("Growth of $1 after costs, on unseen data", holdout.growth, "The same chart as above, for data that played no part in choosing the strategy or its settings. This is the most trustworthy part of the report.") }}
+<div class="card"><h3>All metrics</h3>{{ holdout.metrics }}</div>
+<div class="columns"><div class="card"><h3>Return by year</h3>{{ holdout.years }}</div>
+<div class="card"><h3>Return by type of market</h3>{{ holdout.regimes }}</div></div>
+{% else %}
+<div class="card"><p style="margin:0">Not tested yet. Data from 2024 onwards is kept aside and can be used only once, after the settings are frozen.</p></div>
+{% endif %}
+{% if early %}
+<h2>An earlier unseen period</h2>
+<p>Tested once, on {{ early.evaluated }}: {{ early.period[0] }} to {{ early.period[1] }}, with the coins that existed then ({{ e.early.coins|join(", ") }}).</p>
+{{ figure("Growth of $1 after costs", early.growth, "The strategy with the same frozen settings, in the years before those used to develop it.") }}
+<div class="card"><h3>All metrics</h3>{{ early.metrics }}</div>
+{% endif %}
+</section>
+
+<section id="setup"><h2>Setup</h2>
+<div class="columns"><div class="card"><h3>Settings</h3>{{ params }}</div>
+<div class="card"><h3>Assumptions</h3>
+<p>Coins: {{ e.coins|join(", ") }}.</p>
+<p>Costs per order: {{ e.costs.taker_fee|percent(2) }} fee and {{ e.costs.slippage|percent(2) }} slippage ({{ e.costs.profile }}).</p>
+<p>Starting account $100; orders under {{ e.costs.min_order_notional_usd|money }} are skipped.</p>
+<p>Orders are decided when a bar closes and filled at the next bar's opening price. Prices are Binance USDT pairs.</p>
+<p>The luck and robustness tests run without the 30% stop, so that it can't hide whether the signals work.</p></div></div>
+</section>
+</main>
+{% endblock %}

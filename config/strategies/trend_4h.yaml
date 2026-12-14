@@ -1,0 +1,14 @@
+name: trend_4h
+version: v2
+mode: paper   # paper | dry_run | live. Only Anton changes this.
+timeframe: 4h
+max_positions: 4
+max_exposure: 1.0
+params:
+  donchian_entry: 55
+  donchian_exit: 20
+  ema_period: 100
+  atr_period: 14
+  atr_stop_mult: 3.0
+  risk_per_trade: 0.02
+  max_position_pct: 0.35

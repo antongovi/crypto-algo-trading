@@ -1,0 +1,25 @@
+in_sample: {start: 2021-01-01, end: 2023-12-31}
+# Evaluated ONCE per frozen strategy version. Never tune on it. end: null = latest.
+holdout: {start: 2024-01-01, end: null}
+# A second unseen period, also used once per version. Added 2026-12-13, before any strategy was
+# run on it. Only coins with enough history take part. Its prices are kept apart from the rest.
+early: {start: 2019-01-01, end: 2020-12-31, coins: [BTC, ETH, XRP, ADA], data_from: 2017-08-01}
+seed: 42
+significance_random_sets: 1000
+trade_bootstrap_runs: 5000
+synthetic_paths: 500
+synthetic_block_days: 20      # long enough to keep volatility clusters and short trends intact
+permutation_runs: 500
+jitter_steps: [0.15, 0.25]    # each parameter is moved up and down by these fractions
+jitter_joint_runs: 100        # every parameter moved at once, randomly, within the largest step
+band_runs: 2000               # simulated years behind the expected range used in paper trading
+
+# Pass marks. Set on 2026-12-13, before any strategy had been validated.
+thresholds:
+  max_p_value: 0.05                # at most this likely to be luck
+  reject_p_value: 0.20             # if both luck tests are worse than this, there is no evidence
+  max_synthetic_percentile: 75     # above this, results may be fitted to the one real history
+  min_jitter_ratio: 0.70           # median Sharpe of nearby settings, versus the chosen ones
+  min_deflated_sharpe: 0.95        # confidence in a real edge after counting every variant tried
+  max_drawdown_vs_benchmark: 0.60  # needed if Sharpe doesn't beat holding the same coins
+  min_holdout_sharpe_ratio: 0.50   # unseen-data Sharpe, versus in-sample

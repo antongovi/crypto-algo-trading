@@ -1,0 +1,27 @@
+# Tradable universe and data sources.
+# Caveat: these coins were picked today, so backtests carry survivorship bias.
+# AVAX and LINK were dropped on 2026-12-13, before any strategy was tested, only because the
+# execution exchange has no USDC market for them.
+coins: [BTC, ETH, SOL, XRP, ADA, DOGE]
+timeframes: [1h, 4h, 1d]
+
+# Research data (run locally, from Spain). USDT, not USDC: Binance has no USDC candles for
+# any coin from 2022-10 to 2023-02, and none for most alts until late 2023.
+history:
+  source: binance
+  quote: USDT
+  # Earlier than the 2021-01-01 in-sample start only so that long indicators
+  # (200-day SMA) are warm on day one. No trades are evaluated before 2021.
+  fetch_start: 2020-06-01
+
+# Prices that drive live signals and paper fills. Kraken's USD markets are liquid, have no
+# missing candles and are reachable from GitHub's US runners (Binance.com is not).
+live:
+  source: kraken
+  quote: USD
+
+# Where real orders would go (locked in v1). Its USDC candles are too sparse to use as signals:
+# DOGE had no trades in 30% of hours. USDT is not an option for EEA residents (MiCA).
+execution:
+  source: bitvavo
+  quote: USDC
