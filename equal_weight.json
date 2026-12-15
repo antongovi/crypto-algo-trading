@@ -24,26 +24,27 @@
 "interventions": [
 {"after_bar": null, "environment": {"trading_enabled": true, "deposits": {"enabled": false, "amount_usd": 100.0, "day_of_month": 1}}}
 ],
-"seen_prices": {
-"2026-12-14T00:00:00+00:00:BTC:buy": 46515.2,
-"2026-12-14T00:00:00+00:00:ETH:buy": 1437.61,
-"2026-12-14T00:00:00+00:00:SOL:buy": 56.65,
-"2026-12-14T00:00:00+00:00:XRP:buy": 0.76248,
-"2026-12-14T00:00:00+00:00:ADA:buy": 0.120001,
-"2026-12-14T00:00:00+00:00:DOGE:buy": 0.04676
-},
+"seen_prices": {},
 "engine": {
-"last_bar": "2026-12-13T00:00:00+00:00",
-"portfolio": {"cash": 100.0, "units": 100.0, "contributed": 100.0, "prices": {"BTC": 47570.5, "ETH": 1469.16, "SOL": 57.43, "XRP": 0.78535, "ADA": 0.123688, "DOGE": 0.0478654}, "positions": []},
-"broker": {"pending": [{"id": "2026-12-14T00:00:00+00:00:BTC:buy", "coin": "BTC", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:ETH:buy", "coin": "ETH", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:SOL:buy", "coin": "SOL", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:XRP:buy", "coin": "XRP", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:ADA:buy", "coin": "ADA", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}, {"id": "2026-12-14T00:00:00+00:00:DOGE:buy", "coin": "DOGE", "side": "buy", "decided_at": "2026-12-14T00:00:00+00:00", "reason": "buy and hold", "spend": 16.666666666666664, "quantity": 0.0, "memo": {}}]},
+"last_bar": "2026-12-14T00:00:00+00:00",
+"portfolio": {"cash": 0.00035216028023654644, "units": 100.0, "contributed": 100.0, "prices": {"BTC": 45700.0, "ETH": 1383.54, "SOL": 55.85, "XRP": 0.74535, "ADA": 0.117623, "DOGE": 0.0457433}, "positions": [{"coin": "BTC", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 0.00035, "highest_close": 45700.0, "bought_quantity": 0.00035, "bought_value": 16.6579998375, "sold_value": 0.0, "fees": 0.00832899991875, "slippage": 0.008324837500000286}, {"coin": "ETH", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 0.01133316, "highest_close": 1383.54, "bought_quantity": 0.01133316, "bought_value": 16.658323681741198, "sold_value": 0.0, "fees": 0.008329161840870599, "slippage": 0.008324999341198286}, {"coin": "SOL", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 0.28991837, "highest_close": 55.85, "bought_quantity": 0.28991837, "bought_value": 16.658336995094547, "sold_value": 0.0, "fees": 0.008329168497547274, "slippage": 0.008325005994549498}, {"coin": "XRP", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 21.2099368, "highest_close": 0.74535, "bought_quantity": 21.2099368, "bought_value": 16.658337493611686, "sold_value": 0.0, "fees": 0.008329168746805843, "slippage": 0.008325006243683734}, {"coin": "ADA", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 134.61190964, "highest_close": 0.117623, "bought_quantity": 134.61190964, "bought_value": 16.658337497707688, "sold_value": 0.0, "fees": 0.008329168748853845, "slippage": 0.008325006245729795}, {"coin": "DOGE", "entry_time": "2026-12-14T00:00:00+00:00", "entry_reason": "buy and hold", "memo": {}, "quantity": 347.85069155, "highest_close": 0.0457433, "bought_quantity": 347.85069155, "bought_value": 16.658337497563032, "sold_value": 0.0, "fees": 0.008329168748781516, "slippage": 0.008325006245658599}]},
+"broker": {"pending": []},
 "risk": null,
 "refused": {}
 },
 "history": {
 "curve": [
-["2026-12-14T00:00:00+00:00", 100.0, 1.0, 100.0, 100.0]
+["2026-12-14T00:00:00+00:00", 100.0, 1.0, 100.0, 100.0],
+["2026-12-15T00:00:00+00:00", 95.42129489142508, 0.9542129489142508, 0.00035216028023654644, 100.0]
 ],
-"fills": [],
+"fills": [
+{"order": "2026-12-14T00:00:00+00:00:BTC:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "BTC", "side": "buy", "quantity": 0.00035, "price": 47594.28525, "fee": 0.00832899991875, "slippage": 0.008324837500000286, "reason": "buy and hold", "seen_price": 46515.2},
+{"order": "2026-12-14T00:00:00+00:00:ETH:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "ETH", "side": "buy", "quantity": 0.01133316, "price": 1469.87457, "fee": 0.008329161840870599, "slippage": 0.008324999341198286, "reason": "buy and hold", "seen_price": 1437.61},
+{"order": "2026-12-14T00:00:00+00:00:SOL:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "SOL", "side": "buy", "quantity": 0.28991837, "price": 57.458715, "fee": 0.008329168497547274, "slippage": 0.008325005994549498, "reason": "buy and hold", "seen_price": 56.65},
+{"order": "2026-12-14T00:00:00+00:00:XRP:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "XRP", "side": "buy", "quantity": 21.2099368, "price": 0.785402505, "fee": 0.008329168746805843, "slippage": 0.008325006243683734, "reason": "buy and hold", "seen_price": 0.76248},
+{"order": "2026-12-14T00:00:00+00:00:ADA:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "ADA", "side": "buy", "quantity": 134.61190964, "price": 0.12375084449999998, "fee": 0.008329168748853845, "slippage": 0.008325006245729795, "reason": "buy and hold", "seen_price": 0.120001},
+{"order": "2026-12-14T00:00:00+00:00:DOGE:buy", "time": "2026-12-14T00:00:00+00:00", "coin": "DOGE", "side": "buy", "quantity": 347.85069155, "price": 0.0478893327, "fee": 0.008329168748781516, "slippage": 0.008325006245658599, "reason": "buy and hold", "seen_price": 0.04676}
+],
 "trades": [],
 "events": []
 }
