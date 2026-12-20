@@ -76,9 +76,17 @@ jobs:
         if: always() && steps.dashboard.outcome == 'success'
         with:
           path: site
+      # Publishing sometimes fails on GitHub's side. Try again once; the trading is done anyway.
       - uses: actions/deploy-pages@v5
         id: pages
         if: always() && steps.dashboard.outcome == 'success'
+        continue-on-error: true
+      - name: Publish the dashboard again
+        if: always() && steps.pages.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/deploy-pages@v5
+        if: always() && steps.pages.outcome == 'failure'
+        continue-on-error: true
 
       # Exit code 3 means the bot ran and reported the problem itself.
       - name: Alert when the bot couldn't

@@ -26,7 +26,7 @@ from bot.runtime.gate import evaluate
 from bot.runtime.telegram import Telegram, TelegramError
 from bot.strategies.registry import BASELINES
 
-LATE = pd.Timedelta(hours=6)  # silence worth mentioning once the bot is back
+LATE = pd.Timedelta(hours=12)  # a gap worth mentioning once the bot is back
 REPEAT_ALERT = pd.Timedelta(hours=6)
 KEEP_FAILURES = pd.Timedelta(days=90)
 SUMMARY_HOUR = 8  # local time; every day; on Mondays it covers the week
@@ -204,7 +204,11 @@ class Runner:
             failures = sum(pd.Timestamp(f["time"]) > since for f in self.state["failures"])
             gates = self.state["gates"]
             shares = stock_index(self.root, accounts.get("btc_hold"))
-            text = messages.summary(strategies, baselines, gates, failures, local, weekly, shares)
+            btc = self.bars.load("BTC", "1d")["close"]
+            text = messages.summary(
+                strategies, baselines, gates, failures, local, weekly, shares,
+                messages.market_line(btc),
+            )
             self._say(text, rich=True)
 
         # On Mondays the weekly summary takes the place of the daily one.
@@ -233,7 +237,7 @@ class Runner:
                 self.state["last_alert"] = {"time": stamp, "errors": list(self.errors)}
         else:
             if last and (silent := now - pd.Timestamp(last)) >= LATE:
-                self._say(messages.recovered(silent / pd.Timedelta(hours=1)))
+                self._say(messages.late(silent / pd.Timedelta(hours=1)))
             self.state["last_success"] = stamp
             self.state["last_alert"] = None
         if self.state["last_run"] is None:

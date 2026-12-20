@@ -39,8 +39,22 @@ def failure(errors: list[str]) -> str:
     return "🚨 The bot had a problem:\n" + "\n".join(f"• {e}" for e in errors)
 
 
-def recovered(hours: float) -> str:
-    return f"✅ The bot is running again after {hours:.0f} hours without a successful run. Missed bars were caught up."
+def late(hours: float) -> str:
+    return (
+        f"⏰ GitHub started the bot {hours:.0f} hours late. Nothing was lost: every price candle "
+        "it missed was processed in order, as if it had run on time."
+    )
+
+
+def market_line(btc_close: pd.Series) -> str | None:
+    """Where BTC stands against its 200-day average, which both main strategies watch."""
+    if len(btc_close) < 200:
+        return None
+    gap = btc_close.iloc[-1] / btc_close.rolling(200).mean().iloc[-1] - 1
+    if gap < 0:
+        return (f"🐻 BTC is {percent(-gap)} below its 200-day average. The strategies are "
+                "built to wait in cash in markets like this, so few or no trades is normal.")
+    return f"🐂 BTC is {percent(gap)} above its 200-day average: the strategies may buy."
 
 
 def gate_change(name: str, gate: dict[str, Any], days: int) -> str:
@@ -58,6 +72,7 @@ def gate_change(name: str, gate: dict[str, Any], days: int) -> str:
 def summary(
     strategies: list[PaperAccount], baselines: list[PaperAccount], gates: dict[str, Any],
     failures: int, now: pd.Timestamp, weekly: bool = False, stocks: StockIndex | None = None,
+    market: str | None = None,
 ) -> str:
     """The morning message, or the longer one on Mondays, in Telegram's HTML."""
     since = now - pd.Timedelta(days=7 if weekly else 1)
@@ -92,6 +107,8 @@ def summary(
         *map(row, strategies), "─" * 34, *map(row, compared),
     ]
     lines += ["", "<pre>" + "\n".join(table) + "</pre>", "🟢 won money  🔴 lost money"]
+    if market:
+        lines += ["", escape(market)]
 
     for account in strategies:
         portfolio, fills = account.engine.portfolio, account.history["fills"]

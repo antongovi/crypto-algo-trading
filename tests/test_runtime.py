@@ -189,14 +189,14 @@ def test_a_broken_strategy_does_not_stop_the_others(bot, monkeypatch):
 def test_outage_is_reported_then_caught_up(bot):
     bot.run()
     bot.exchange.down = True
-    for at in hours(8, START + DAY):
+    for at in hours(13, START + DAY):
         assert len(bot.run(at)["errors"]) == 1  # not one per coin
-    assert len(bot.said("had a problem")) == 2  # at once, then again after six hours
+    assert len(bot.said("had a problem")) == 3  # at once, then every six hours
     bot.exchange.down = False
-    result = bot.run(START + DAY + 8 * HOUR)
+    result = bot.run(START + DAY + 13 * HOUR)
     assert not result["errors"]
-    assert result["bars_processed"]["tsmom_1d"] == 1 and result["bars_processed"]["trend_4h"] == 8
-    assert bot.said("running again")
+    assert result["bars_processed"]["tsmom_1d"] == 1 and result["bars_processed"]["trend_4h"] == 9
+    assert bot.said("started the bot 37 hours late")
     # A temporary outage that was caught up is explained, so it doesn't count against the gate.
     assert bot.state("runner")["failures"] == []
 
@@ -602,3 +602,12 @@ def test_unreadable_formatting_is_sent_as_plain_text(monkeypatch):
     )
     Telegram("t", "1").send("<b>hi", rich=True, link="https://example.com")
     assert len(sent) == 2 and "parse_mode" not in sent[1] and "reply_markup" in sent[1]
+
+
+def test_market_line_explains_waiting_in_cash():
+    from bot.runtime.messages import market_line
+
+    falling = pd.Series([100.0] * 199 + [68.0])
+    assert "below its 200-day average" in market_line(falling) and "in cash" in market_line(falling)
+    assert "above" in market_line(pd.Series([100.0] * 199 + [130.0]))
+    assert market_line(pd.Series([100.0] * 50)) is None

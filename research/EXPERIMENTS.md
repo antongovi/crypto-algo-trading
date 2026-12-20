@@ -18,6 +18,18 @@ random). `volmom_1d` did much worse on unseen data (+11% since 2024). `blend` re
 the S&P 500 since 2024 (+53%) with a slightly deeper worst drop, and scrambled prices match it 9.8%
 of the time (`research/blend.py`). Paper trading keeps `ensemble_1d` and `rotation_1d`.
 
+2026-12-15, study only (no strategy): can candles predict the colour of the next 1h, 4h or 1d
+candle? `research/next_candle.py`, one logistic model on 14 candle features, learned on 2021-2023
+and judged on 2024 onwards. Right 52.6% (1h), 52.2% (4h), 49.8% (1d) of the time, against about
+50% for always guessing green. It was never 90% sure. The average move it caught was smaller than
+the 0.2% cost of a round trip, except in a few hundred candles, too few to trust.
+
+2026-12-15, same question with LightGBM and about 40 inputs (`research/next_candle_gbm.py`):
+learned on 2021-2022, buy threshold chosen on 2023, judged once on 2024 onwards. Right 52.7%
+(1h), 52.5% (4h), 52.2% (1d); never more than 67% sure. Trading it on 2024 onwards: -4% (1h),
+-21% (4h), -35% (1d) after costs, against -22% to -27% for holding the six coins. Without any
+fees the same trades made +3%, +20% and +3%: the small pattern is real but smaller than costs.
+
 | # | Date | Strategy | Version | Params | Period | Costs | Breaker | CAGR | Sharpe | Max DD | Trades | Notes |
 |---|------|----------|---------|--------|--------|-------|---------|------|--------|--------|--------|-------|
 | E1 | 2026-12-13 | meanrev_1h | v1 | atr_period=14, atr_stop_mult=2.5, bb_period=20, bb_std=2.5, entry=either, position_pct=0.25, regime_sma_days=200, rsi_entry=10, rsi_period=2, time_stop_hours=48 | 2021-01-01 to 2023-12-31 | bitvavo_usdc | on | -3.5% | -0.04 | -31.5% | 264 |  |

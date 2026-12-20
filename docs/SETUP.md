@@ -85,6 +85,32 @@ Workflow permissions** to **Read and write permissions**.
 dashboard at `https://<your-username>.github.io/crypto-algo-trading/`. Put that address in
 `dashboard_url` in `config/paper.yaml`; the morning message links to it.
 
+## 6. Make the hourly start reliable
+
+GitHub's own timer is free but unreliable: it often starts the bot only every 4 to 12 hours.
+Nothing is lost when that happens (missed candles are caught up), but the morning message comes
+late and the fill prices are measured late. A free outside timer fixes it by asking GitHub to
+start the bot every hour. GitHub's timer stays on as a backup.
+
+1. **Create a key that can only start this workflow.** On GitHub: profile picture → **Settings →
+   Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+   - Name: `hourly trigger`. Expiration: 1 year (put a reminder in your calendar to renew it).
+   - Repository access: **Only select repositories** → `crypto-algo-trading`.
+   - Permissions → Repository permissions → **Actions: Read and write**. Nothing else.
+   - Generate, and copy the token (starts with `github_pat_`). It can start or cancel runs of
+     this repo's workflows and read their logs, but it can't change code, secrets or settings.
+2. **Create a free account at [cron-job.org](https://cron-job.org)** and add a cronjob:
+   - URL: `https://api.github.com/repos/<your-username>/crypto-algo-trading/actions/workflows/paper.yml/dispatches`
+   - Schedule: every hour, at minute 5.
+   - Under **Advanced**: request method **POST**; request body `{"ref":"main"}`; headers:
+     - `Authorization`: `Bearer github_pat_…` (your token)
+     - `Accept`: `application/vnd.github+json`
+     - `X-GitHub-Api-Version`: `2022-11-28`
+   - Save, then press **Test run**. GitHub answers `204` when it worked, and a new run appears
+     under the repo's **Actions** tab.
+3. If the token expires or is revoked, the bot falls back to GitHub's slow timer and tells you
+   on Telegram when it starts more than 12 hours late.
+
 ## What to expect
 
 - **Days or weeks with few trades.** Most strategies decide once a day and stay in cash when the
@@ -92,8 +118,8 @@ dashboard at `https://<your-username>.github.io/crypto-algo-trading/`. Put that 
 - **Messages:** every trade, any problem, any tripped safety limit, any change in a strategy's
   go-live status, a short summary every morning shortly after 08:00 (Madrid), and a longer one on
   Mondays.
-- **Late runs.** GitHub can start a run late or skip one when it's busy. The next run
-  catches up; no bar is lost or counted twice.
+- **Late runs.** Without step 6, GitHub can start the bot hours late. The next run catches up;
+  no candle is lost or counted twice. After a gap of more than 12 hours, Telegram says so.
 - **A failed run** also triggers an email from GitHub. A repeating problem is reported on Telegram
   at most every six hours.
 - **Silence.** The bot can't tell you that GitHub has stopped starting it. If no morning
