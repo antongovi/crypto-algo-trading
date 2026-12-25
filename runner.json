@@ -1,6 +1,6 @@
 {
-"last_run": "2026-12-25T11:06:06.956452+00:00",
-"last_success": "2026-12-25T11:06:06.956452+00:00",
+"last_run": "2026-12-25T12:06:08.239243+00:00",
+"last_success": "2026-12-25T12:06:08.239243+00:00",
 "failures": [],
 "gates": {
 "ensemble_1d": {"ready": false, "checks": [{"name": "Validation verdict", "passed": false, "detail": "NEEDS WORK (needs PAPER-TRADE)"}, {"name": "Days of paper trading", "passed": false, "detail": "12/90 days"}, {"name": "Finished trades", "passed": false, "detail": "0/25 trades"}, {"name": "Return within the expected range", "passed": true, "detail": "+0.0%, expected -3.6% to +6.9%"}, {"name": "Drop no worse than expected", "passed": true, "detail": "0.0%, limit -5.2%"}, {"name": "Profit after costs", "passed": true, "detail": "$0.00"}, {"name": "Better than holding BTC", "passed": true, "detail": "Sharpe 0.00 against 1.84; worst drop 0.0% against -7.6%"}, {"name": "Real costs close to the model", "passed": false, "detail": "no orders measured yet"}, {"name": "Replay matches paper trading", "passed": true, "detail": "0 differences"}, {"name": "No unexplained failures", "passed": false, "detail": "12/28 clean days"}, {"name": "No missed bars", "passed": true, "detail": "0 missed"}]},
